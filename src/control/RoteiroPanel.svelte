@@ -90,10 +90,12 @@
     {#if r.tempo}<p class="keys" title="A análise achou trechos com andamentos diferentes; a timeline e o app seguem cada um">Andamento muda na música: {bpmLabel(r)} ({r.tempo.length} trechos)</p>{/if}
 
     <h2>Quem toca a música</h2>
-    <div class="seg">
+    <div class="seg three">
       <button class:on={rt.source === 'app'} onclick={() => (rt.source = 'app')} disabled={rt.running}>O app<small>toca o arquivo</small></button>
       <button class:on={rt.source === 'dj'} onclick={() => (rt.source = 'dj')} disabled={rt.running}>O DJ (GO)<small>segue o BPM ao vivo</small></button>
+      <button class:on={rt.source === 'rb'} onclick={() => (rt.source = 'rb')} disabled={rt.running} title="O Rekordbox toca: o rkbx_link manda por OSC a posição e a faixa do deck master; o roteiro segue a posição e troca sozinho com a faixa (docs/REKORDBOX.md)">Rekordbox<small>deck master</small></button>
     </div>
+    {#if rt.source === 'rb'}<p class="keys">{rt.rbLive ? `No master: ${rt.rbLive}` : 'Esperando o rkbx_link (OSC ligado na aba Saída, rkbx_link mandando para a porta dele).'}</p>{/if}
     {#if rt.source === 'app'}
       <select class="wide" bind:value={() => rt.output, (o) => { rt.output = o; if (r) load(r); }} title="Saída de áudio do app" disabled={rt.running}>
         <option value="">Saída padrão do Windows</option>

@@ -8,7 +8,8 @@ import { lookOf, type Look, type Visual } from '../lib/settings';
 import type { Frame } from '../lib/types';
 import { beatAt, bpmLabel, due, jumped, loadRoteiros, newCue, rampAt, sanitizeRoteiro, stateAt, timeAt, uid, type Cue, type CueKind, type Roteiro, type Tempo } from '../lib/roteiro';
 import type { ShowCommand } from '../lib/commands';
-import { cuesOf, gridOf, mergeRbCues, parseCollection, phraseCues, roteiroOf, type RbAnlz, type RbCollection, type RbTrack } from '../lib/rekordbox';
+import { cuesOf, gridOf, matchLive, mergeRbCues, parseCollection, phraseCues, rkbxMsg, roteiroOf, type RbAnlz, type RbCollection, type RbTrack } from '../lib/rekordbox';
+import type { OscArg } from '../lib/osc';
 import { clear as clearFx, EMPTY, startBurst, startRamp, step as stepFx, type FxKind, type Running, type Values } from '../lib/roteiro-fx';
 
 export type TrackInfo = { duration: number; bpm: number; anchor: number; tempo: Tempo[]; peaks: number[]; lows: number[] };
@@ -19,7 +20,8 @@ export const rt = $state({
   info: null as TrackInfo | null, // forma de onda da música carregada
   loaded: '',                     // id da música pronta no motor
   busy: '',
-  source: 'app' as 'app' | 'dj',
+  source: 'app' as 'app' | 'dj' | 'rb', // rb = o Rekordbox toca: cursor na posição do deck master (rkbx_link → OSC)
+  rbLive: '',                     // faixa no master do Rekordbox, como o rkbx_link contou
   mode: 'live' as 'live' | 'only' | 'sound', // sound = toca sem os pontos (só a reação ao som)
   back: 'live' as 'live' | 'only',            // modo do roteiro para onde o A/B volta
   output: '',
@@ -157,6 +159,39 @@ export function addPhraseCues() {
   ctx.status(add.length ? `${add.length} pontos nas frases do Rekordbox` : 'Todas as frases já têm ponto.');
 }
 
+// ---------- Rekordbox ao vivo (rkbx_link manda OSC para o servidor do app) ----------
+const live = { title: '', artist: '', time: -1, at: 0 };
+const LIVE_STALE = 1000; // ms sem posição: o cursor espera (deck parado ou rkbx_link fechado)
+const liveFresh = () => live.time >= 0 && performance.now() - live.at < LIVE_STALE;
+// entre duas mensagens (~16 ms a 60 Hz) a posição anda com o relógio; sem mensagem nova, para em 100 ms (deck parado ou
+// rkbx_link fechado não fazem o cursor correr sozinho)
+const LIVE_EXTRAP = 100;
+const livePos = () => live.time + Math.min(performance.now() - live.at, LIVE_EXTRAP) / 1000;
+
+/** Mensagem OSC do rkbx_link. true = era dele (não vira comando do dispatcher: são ~60/s). */
+export function rbOsc(addr: string, args: OscArg[]): boolean {
+  const m = rkbxMsg(addr, args);
+  if (!m) return false;
+  if (m.time !== undefined) Object.assign(live, { time: m.time, at: performance.now() });
+  if ((m.title !== undefined && m.title !== live.title) || (m.artist !== undefined && m.artist !== live.artist)) {
+    Object.assign(live, m);
+    rt.rbLive = live.artist ? `${live.artist} - ${live.title}` : live.title;
+    if (rt.source === 'rb') followLive();
+  }
+  return true;
+}
+
+/** A faixa do master mudou: abre o roteiro dela e, se o roteiro estava rodando, segue rodando. */
+async function followLive() {
+  const r = matchLive(rt.list, live.title, live.artist, coll);
+  if (!r) return ctx.status(`Rekordbox: ${rt.rbLive} (sem roteiro desta faixa)`);
+  if (r.id === rt.cur) return;
+  const was = rt.running;
+  await open(r.id);
+  ctx.status(`Rekordbox: ${rt.rbLive} → roteiro "${r.name}"`);
+  if (was) play();
+}
+
 /** Refaz a grade e os cues do roteiro atual a partir do Rekordbox; os pontos que o DJ criou ficam. */
 export function pullRekordbox() {
   const r = current(), t = rbTrackOf(r);
@@ -292,13 +327,17 @@ export function tick(f: Frame | null, frameAt: number) {
   lastFrame = f;
   lastFrameAt = frameAt;
   const r = current();
-  if (!r || !rt.running || !f) return;
+  if (!r || !rt.running || (!f && rt.source !== 'rb')) return;
   let cur: number;
-  if (rt.source === 'app') {
+  if (rt.source === 'rb') {
+    if (!liveFresh() || !r.bpm) return; // deck parado: o cursor espera
+    cur = beatAt(r, livePos());
+  } else if (rt.source === 'app') {
+    if (!f) return;
     if (f.pos < 0 || !r.bpm) return; // o arquivo ainda não começou
     cur = beatAt(r, f.pos + (performance.now() - frameAt) / 1000);
   } else {
-    if (!goAt || !f.bpm) return;
+    if (!f || !goAt || !f.bpm) return;
     cur = goAt.beat + (liveBeat(f, frameAt) - goAt.live);
   }
   if (jumped(last, cur)) {
@@ -354,7 +393,11 @@ export async function play() {
   if (!r) return ctx.status('Crie ou escolha um roteiro primeiro.');
   if (!r.bpm) return ctx.status('Este roteiro ainda não tem BPM.');
   if (!rt.running) base = lookOf($state.snapshot(ctx.vs()) as Visual);
-  if (rt.source === 'app') {
+  if (rt.source === 'rb') {
+    if (!liveFresh()) return ctx.status('Rekordbox: nenhuma posição do deck master chegou. Ligue o OSC (aba Saída) e aponte o rkbx_link para a porta dele.');
+    rt.cursor = beatAt(r, livePos());
+    begin(r, rt.cursor);
+  } else if (rt.source === 'app') {
     if (rt.loaded !== r.track) await load(r);
     if (rt.loaded !== r.track) return;
     const from = Math.max(0, timeAt(r, rt.cursor));

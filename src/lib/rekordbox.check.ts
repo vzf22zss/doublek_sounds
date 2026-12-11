@@ -1,6 +1,6 @@
 // node src/lib/rekordbox.check.ts — coleção XML do Rekordbox → grade e pontos do roteiro.
 import assert from 'node:assert/strict';
-import { cuesOf, gridOf, locationToPath, mergeRbCues, parseCollection, phraseCues, roteiroOf, search, unescape, type RbTrack } from './rekordbox.ts';
+import { cuesOf, gridOf, locationToPath, matchLive, mergeRbCues, parseCollection, phraseCues, rkbxMsg, roteiroOf, search, unescape, type RbTrack } from './rekordbox.ts';
 import { beatAt, cueLabel, sanitizeRoteiro, timeAt } from './roteiro.ts';
 
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
@@ -141,5 +141,21 @@ assert.deepEqual(pc.map((x) => [x.beat, x.scene, x.label, x.src]), [[0, 0, 'Intr
 rf.cues.push(...pc);
 assert.deepEqual(phraseCues([...ph], rf), [], 'clicar de novo não duplica');
 assert.deepEqual(phraseCues([...ph], { ...rf, bpm: 0 }), []);
+
+// ---------- ao vivo (rkbx_link) ----------
+assert.deepEqual(rkbxMsg('/master/time', [{ t: 'f', v: 61.5 }]), { time: 61.5 });
+assert.deepEqual(rkbxMsg('/time/master', [{ t: 'i', v: 3 }]), { time: 3 }, 'forma alternativa do endereço');
+assert.deepEqual(rkbxMsg('/master/track/title', [{ t: 's', v: 'Peyote & Cia' }]), { title: 'Peyote & Cia' });
+assert.deepEqual(rkbxMsg('/master/track/artist', [{ t: 's', v: 'Ação' }]), { artist: 'Ação' });
+for (const [a, args] of [['/master/time', [{ t: 'f', v: -1 }]], ['/master/time', [{ t: 's', v: '1' }]], ['/master/time', []], ['/1/time', [{ t: 'f', v: 1 }]], ['/master/track/album', [{ t: 's', v: 'x' }]], ['/master/track/title', [{ t: 'i', v: 1 }]], ['/doublek/v1/tap', []]] as const)
+  assert.equal(rkbxMsg(a, args as never), null, `${a} não é do master`);
+
+const rp = roteiroOf(peyote, 'a.mp3'), rmu = roteiroOf(muda, 'b.wav'), solto = { ...roteiroOf(muda, 'c.wav'), rb: undefined, name: 'X - Muda' };
+const list = [solto, rp, rmu];
+assert.equal(matchLive(list, 'Peyote & Cia', 'Ação > Reação', c), rp, 'pela coleção');
+assert.equal(matchLive(list, 'peyote & cia', '', c), rp, 'sem artista, sem caixa');
+assert.equal(matchLive(list, 'Muda', 'X', null), rmu, 'sem a coleção: pelo nome padrão; roteiro sem rb não conta');
+assert.equal(matchLive(list, 'Muda', 'Outro', c), null);
+assert.equal(matchLive(list, '', 'X', c), null);
 
 console.log('rekordbox: ok');

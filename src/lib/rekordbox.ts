@@ -3,6 +3,7 @@
 // POSITION_MARK e as playlists em NODE (o XML do Rekordbox não tem texto entre tags, então regex basta; DOMParser
 // não existe no node dos checks).
 import { beatAt, uid, type Cue, type Roteiro, type Tempo } from './roteiro.ts';
+import type { OscArg } from './osc.ts';
 
 /** TEMPO: a partir de `t` s, `bpm`; `beat` = posição no compasso (1–4) do beat que cai em `t` ("Battito"). */
 export type RbTempo = { t: number; bpm: number; beat: number };
@@ -192,6 +193,37 @@ export function phraseCues(phrases: RbPhrase[], r: Roteiro): Cue[] {
 
 /** Troca os pontos que vieram do Rekordbox pelos novos; os pontos do DJ ficam. */
 export const mergeRbCues = (cues: Cue[], rb: Cue[]) => [...cues.filter((c) => c.src !== 'rb'), ...rb];
+
+// ---------- ao vivo: OSC do rkbx_link (github.com/grufkork/rkbx_link), só o deck master ----------
+/** O que o rkbx_link conta do deck master: faixa e posição (s). */
+export type RbLiveMsg = { title?: string; artist?: string; time?: number };
+
+/** Mensagem do rkbx_link → parte do estado ao vivo; null = não é do rkbx_link (ou é de outro deck). */
+export function rkbxMsg(addr: string, args: OscArg[] = []): RbLiveMsg | null {
+  const a = args[0];
+  if (addr === '/master/time' || addr === '/time/master') {
+    return (a?.t === 'f' || a?.t === 'i') && typeof a.v === 'number' && Number.isFinite(a.v) && a.v >= 0 ? { time: a.v } : null;
+  }
+  const m = /^\/master\/track\/(title|artist)$/.exec(addr);
+  return m && a?.t === 's' && typeof a.v === 'string' ? { [m[1]]: a.v.slice(0, 200) } : null;
+}
+
+const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+
+/**
+ * Roteiro da faixa que está no master. Com a coleção aberta: título (+ artista) → caminho → roteiro com esse `rb`.
+ * Sem ela: o nome padrão do roteiro ("Artista - Título", até 40 letras).
+ */
+export function matchLive(list: Roteiro[], title: string, artist: string, coll: RbCollection | null): Roteiro | null {
+  if (!title) return null;
+  if (coll) {
+    const locs = new Set(coll.tracks.filter((t) => fold(t.name) === fold(title) && (!artist || fold(t.artist) === fold(artist))).map((t) => t.location));
+    const r = list.find((x) => x.rb && locs.has(x.rb));
+    if (r) return r;
+  }
+  const want = fold((artist ? `${artist} - ${title}` : title).slice(0, 40));
+  return list.find((x) => x.rb && fold(x.name) === want) ?? null;
+}
 
 /** Busca por título/artista (sem acento, sem caixa) dentro da playlist escolhida ('' = coleção inteira). */
 export function search(c: RbCollection, q: string, playlist = -1, max = 200): RbTrack[] {

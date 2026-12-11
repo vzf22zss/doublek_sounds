@@ -531,7 +531,43 @@ async function session(current, M) {
     await c.evaluate(() => document.querySelector('.rbx li button')?.click());
     R.ok('rekordbox', 'arquivo que não existe: mensagem "não encontrada"', !!(await until(async () => /não encontrada/.test(await status()), 5000)), await status());
     await c.screenshot({ path: path.join(OUT, 'rekordbox-roteiro.png') });
-    if (ro) await inv('remove_track', { id: ro.track }); // a pasta tracks é a do app instalado
+
+    // ao vivo: o rkbx_link manda por OSC a faixa e a posição do deck master
+    const port = await freeUdpPort();
+    await tab('Saída');
+    await setPortOf('OSC', port);
+    await click('Ligar OSC');
+    R.ok('rekordbox', 'OSC ligado para o rkbx_link', !!(await until(async () => (await inv('osc_status')).v?.running, 5000)));
+    await tab('Roteiro');
+    await upload('input[accept^="audio"]', wav); // roteiro comum (sem rb) vira o atual
+    await until(async () => /clique 145\.wav/.test(await status()), 20000);
+    await c.evaluate(() => [...document.querySelectorAll('.seg button')].find((b) => b.textContent.startsWith('Rekordboxdeck'))?.click());
+    const oscStr = (x) => { const b = Buffer.from(x + '\0'); return Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]); };
+    const u = dgram.createSocket('udp4');
+    const sendOsc = (addr, tag, v) => {
+      const arg = tag === 's' ? oscStr(v) : (() => { const b = Buffer.alloc(4); b.writeFloatBE(v); return b; })();
+      return new Promise((r) => u.send(Buffer.concat([oscStr(addr), oscStr(',' + tag), arg]), port, '127.0.0.1', r));
+    };
+    await sendOsc('/master/track/artist', 's', 'Smoke');
+    await sendOsc('/master/track/title', 's', 'Clique & Grave');
+    const sw = await until(async () => /→ roteiro "Smoke - Clique & Grave"/.test(await status()), 20000);
+    R.ok('rekordbox', 'faixa nova no master → abre o roteiro dela sozinho', !!sw, await status());
+    // deck parado em 13 s (mensagens frescas): beat (13 − 0,1)·145/60 = 31,2 → compasso 8.1 (1º tempo no beat 3)
+    const feed = setInterval(() => sendOsc('/master/time', 'f', 13), 50);
+    try {
+      await wait(300);
+      await click('▶ Seguir');
+      const pos = await until(async () => { const t = await c.evaluate(() => document.querySelector('.tl .pos')?.textContent ?? ''); return /compasso 8\.1/.test(t) ? t : null; }, 5000, 100);
+      R.ok('rekordbox', 'cursor segue a posição do deck master (13 s → compasso 8.1)', !!pos, pos || await c.evaluate(() => document.querySelector('.tl .pos')?.textContent));
+    } finally { clearInterval(feed); }
+    await wait(1500); // sem posição há > 1 s: o cursor espera onde está
+    const held = await c.evaluate(() => document.querySelector('.tl .pos')?.textContent ?? '');
+    R.ok('rekordbox', 'rkbx_link parado: o cursor espera', /compasso 8\.1/.test(held), held);
+    await click('⏸ Soltar');
+    u.close();
+    await tab('Saída'); await click('Desligar OSC'); await wait(300); await tab('Roteiro');
+    const all = await c.evaluate(() => JSON.parse(localStorage.getItem('doublek.roteiros')).data.map((r) => r.track));
+    for (const id of new Set(all)) await inv('remove_track', { id }); // a pasta tracks é a do app instalado
   });
 
   // ---------- console e fechamento deste exe ----------

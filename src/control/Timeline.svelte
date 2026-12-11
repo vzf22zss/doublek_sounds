@@ -188,7 +188,9 @@
 
 <div class="tl">
   <div class="bar">
-    {#if rt.source === 'app'}
+    {#if rt.source === 'rb'}
+      <button class="primary" onclick={() => (rt.running ? pause() : play())} title="G: segue o deck master do Rekordbox (rkbx_link)" use:learnable={{ id: 'a:go', label: 'Roteiro: tocar/GO' }}>{rt.running ? '⏸ Soltar' : '▶ Seguir'}</button>
+    {:else if rt.source === 'app'}
       <button class="primary" onclick={() => (rt.running ? pause() : play())} title="G" use:learnable={{ id: 'a:go', label: 'Roteiro: tocar/GO' }}>{rt.running ? '⏸ Pausar' : '▶ Tocar'}</button>
     {:else}
       <button class="primary go" onclick={play} title="G: aperte no beat em que a música está no ponto GO" use:learnable={{ id: 'a:go', label: 'Roteiro: tocar/GO' }}>GO</button>

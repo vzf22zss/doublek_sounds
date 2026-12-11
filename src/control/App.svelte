@@ -8,7 +8,7 @@
   import Performance from './Performance.svelte';
   import Timeline from './Timeline.svelte';
   import RoteiroPanel from './RoteiroPanel.svelte';
-  import { rt, toggleSound, attach as attachRoteiro, tick as roteiroTick, play as roteiroPlay, stop as roteiroStop, pause as roteiroPause, nudge as roteiroNudge, burst as roteiroBurst, ramp as roteiroRamp, cancelFx as roteiroCancelFx, rbAnlz } from './roteiro.svelte';
+  import { rt, toggleSound, attach as attachRoteiro, tick as roteiroTick, play as roteiroPlay, stop as roteiroStop, pause as roteiroPause, nudge as roteiroNudge, burst as roteiroBurst, ramp as roteiroRamp, cancelFx as roteiroCancelFx, rbAnlz, rbOsc } from './roteiro.svelte';
   import { saveRoteiros } from '../lib/roteiro';
   import { midi, keyOf, bindArmed, clearArmed, keyLabel, learnable, type MidiMsg } from './midi.svelte';
   import { Renderer } from '../render/renderer';
@@ -294,7 +294,7 @@
     BANK_STEP: (c) => perf.stepBankBy(c.delta), // DK-041: os pads c:0..7 agem no banco ativo
     BANK_SET: (c) => perf.setBank(c.index),
     SET_PARAMETER: (c) => { const l = applyLayerParam(vs.layers, c.key, c.value); if (l) vs.layers = l; else (vs as any)[c.key] = c.value; }, // layers.<id>.(opacity|on) mexe na camada; o resto é chave solta do visual
-    ROTEIRO_GO: () => (rt.running && rt.source === 'app' ? roteiroPause() : roteiroPlay()),
+    ROTEIRO_GO: () => (rt.running && rt.source !== 'dj' ? roteiroPause() : roteiroPlay()), // DJ: GO de novo = re-sincroniza
     ROTEIRO_STOP: () => roteiroStop(),
     ROTEIRO_NUDGE: (c) => roteiroNudge(c.beats),
     ROTEIRO_AB: () => toggleSound(),
@@ -499,6 +499,7 @@
     return () => clearInterval(id);
   });
   onEvent<{ addr: string; args: OscArg[] }>('osc', (e) => {
+    if (rbOsc(e.payload.addr, e.payload.args)) return; // rkbx_link: posição e faixa do deck master do Rekordbox
     const r = oscToCommand(e.payload.addr, e.payload.args);
     if ('cmd' in r) dispatch(r.cmd, 'osc');
     else netErr('OSC: ' + r.error);
