@@ -12,7 +12,7 @@ import path from 'node:path';
 import { APP_DATA, appDataFiles, freeTcpPort, freeUdpPort, launchApp, launchEdge, REPO, results, until, wait, within } from './lib.mjs';
 import { media } from './media.mjs';
 
-const BLOCKS = ['resposta', 'spout', 'diario', 'fx', 'video', 'gravacao', 'osc', 'celular'];
+const BLOCKS = ['resposta', 'spout', 'diario', 'fx', 'video', 'gravacao', 'osc', 'celular', 'rekordbox'];
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const only = arg('only') ? new Set(arg('only').split(',')) : new Set(BLOCKS);
 for (const b of only) if (!BLOCKS.includes(b)) { console.error(`bloco desconhecido: ${b} (use ${BLOCKS.join(', ')})`); process.exit(2); }
@@ -431,6 +431,59 @@ async function session(current, M) {
       await edge.close();
     }
     await click('Desligar celular'); await wait(300);
+  });
+
+  // ---------- Rekordbox: coleção XML → roteiro com a grade e os cues de lá, música copiada pelo caminho ----------
+  await block('rekordbox', async () => {
+    // WAV de clique a 145 BPM (20 s) com acento e espaço no caminho, como numa pasta de músicas de verdade
+    const dir = path.join(OUT, 'Músicas psy'), wav = path.join(dir, 'clique 145.wav');
+    fs.mkdirSync(dir, { recursive: true });
+    const sr = 44100, n = sr * 20, buf = Buffer.alloc(44 + n * 2);
+    buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16);
+    buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(sr, 24); buf.writeUInt32LE(sr * 2, 28);
+    buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+    for (let i = 0; i < n; i++) {
+      const t = i / sr - 0.1, ph = ((t % (60 / 145)) + 60 / 145) % (60 / 145);
+      buf.writeInt16LE(t >= 0 && ph < 0.03 ? Math.round(20000 * Math.sin(2 * Math.PI * 60 * ph) * (1 - ph / 0.03)) : 0, 44 + i * 2);
+    }
+    fs.writeFileSync(wav, buf);
+    const loc = 'file://localhost/' + wav.replace(/\\/g, '/').split('/').map((x, i) => (i ? encodeURIComponent(x) : x)).join('/');
+    const xml = path.join(OUT, 'rekordbox.xml');
+    fs.writeFileSync(xml, `<?xml version="1.0" encoding="UTF-8"?>
+<DJ_PLAYLISTS Version="1.0.0"><PRODUCT Name="rekordbox" Version="7.0.0" Company="AlphaTheta"/>
+<COLLECTION Entries="2">
+<TRACK TrackID="1" Name="Clique &amp; Grave" Artist="Smoke" AverageBpm="145.00" Tonality="Am" TotalTime="20" Location="${loc}">
+<TEMPO Inizio="0.100" Bpm="145.00" Metro="4/4" Battito="2"/>
+<POSITION_MARK Name="" Type="0" Start="0.100" Num="-1"/>
+<POSITION_MARK Name="Drop" Type="0" Start="8.376" Num="1"/>
+</TRACK>
+<TRACK TrackID="2" Name="Outra" Artist="Smoke" AverageBpm="140.00" Location="file://localhost/C:/nao/existe.mp3"/>
+</COLLECTION>
+<PLAYLISTS><NODE Type="0" Name="ROOT" Count="1"><NODE Name="Teste" Type="1" KeyType="0" Entries="1"><TRACK Key="1"/></NODE></NODE></PLAYLISTS>
+</DJ_PLAYLISTS>`);
+    await tab('Roteiro');
+    await upload('input[accept^=".xml"]', xml);
+    R.ok('rekordbox', 'XML lido: 2 faixas, 1 playlist', !!(await until(async () => /Rekordbox: 2 faixas, 1 playlists/.test(await status()), 5000)), await status());
+    await c.evaluate(() => { const q = document.querySelector('.rbx .q'); q.value = 'grave'; q.dispatchEvent(new Event('input', { bubbles: true })); });
+    await wait(300);
+    const listed = await c.evaluate(() => [...document.querySelectorAll('.rbx li button')].map((b) => b.innerText.replace(/\s+/g, ' ')));
+    R.ok('rekordbox', 'busca acha a faixa com BPM, tom e cues', listed.length === 1 && /Smoke - Clique & Grave.*145\.00 BPM · Am · 2 cues/.test(listed[0]), JSON.stringify(listed));
+    await c.evaluate(() => document.querySelector('.rbx li button').click());
+    const ok = await until(async () => /\(Rekordbox\)/.test(await status()), 20000);
+    R.ok('rekordbox', 'roteiro criado com a grade do Rekordbox', !!ok, await status());
+    const ro = await c.evaluate(() => JSON.parse(localStorage.getItem('doublek.roteiros')).data.find((r) => r.rb));
+    R.ok('rekordbox', 'grade: 145 BPM, 1º beat em 0,1 s, compasso no beat 3 (Battito 2)', ro?.bpm === 145 && Math.abs(ro.anchor - 0.1) < 1e-9 && ro.barShift === 3, JSON.stringify(ro && { bpm: ro.bpm, anchor: ro.anchor, barShift: ro.barShift }));
+    R.ok('rekordbox', 'cues viram pontos de cena (memory → pad 1 no beat 0; hot B "Drop" → pad 2 no beat 20)', JSON.stringify(ro?.cues.map((x) => [x.beat, x.scene, x.label, x.src])) === JSON.stringify([[0, 0, 'Memory', 'rb'], [20, 1, 'Drop', 'rb']]), JSON.stringify(ro?.cues));
+    const copied = ro && (await inv('load_track', { id: ro.track, lo: 120, hi: 190, output: null }));
+    R.ok('rekordbox', 'música copiada para o app e decodificada (20 s)', !!copied?.ok && Math.abs(copied.v.duration - 20) < 0.1, JSON.stringify(copied?.ok ? { duration: copied.v.duration, bpm: copied.v.bpm } : copied));
+    // faixa cujo arquivo sumiu: erro claro, sem roteiro novo
+    await click('Rekordbox', true); await wait(200); // a lista fechou ao criar o roteiro: abre de novo
+    await c.evaluate(() => { const q = document.querySelector('.rbx .q'); q.value = 'outra'; q.dispatchEvent(new Event('input', { bubbles: true })); });
+    await wait(300);
+    await c.evaluate(() => document.querySelector('.rbx li button')?.click());
+    R.ok('rekordbox', 'arquivo que não existe: mensagem "não encontrada"', !!(await until(async () => /não encontrada/.test(await status()), 5000)), await status());
+    await c.screenshot({ path: path.join(OUT, 'rekordbox-roteiro.png') });
+    if (ro) await inv('remove_track', { id: ro.track }); // a pasta tracks é a do app instalado
   });
 
   // ---------- console e fechamento deste exe ----------
