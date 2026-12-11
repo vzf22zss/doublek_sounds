@@ -62,6 +62,20 @@ pub fn check_upload(ext: &str, len: usize) -> Result<String, String> {
     Ok(e)
 }
 
+/// Música pelo caminho no disco (coleção do Rekordbox): absoluto, arquivo comum, extensão e tamanho como no upload.
+/// O caminho vem de um XML do usuário: é a borda. Devolve a extensão normalizada.
+pub fn check_path(path: &Path) -> Result<String, String> {
+    if !path.is_absolute() {
+        return Err("Caminho da música precisa ser absoluto".into());
+    }
+    let meta = std::fs::metadata(path).map_err(|_| format!("Música não encontrada: {}", path.display()))?;
+    if !meta.is_file() {
+        return Err(format!("Não é um arquivo: {}", path.display()));
+    }
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    check_upload(ext, usize::try_from(meta.len()).unwrap_or(usize::MAX))
+}
+
 /// Id de faixa = "<hex>.<ext>": só alfanumérico e ponto, sem `..`, curto. É o nome do arquivo em disco.
 pub fn check_id(id: &str) -> Result<(), String> {
     let ok = (1..=64).contains(&id.len())
@@ -406,6 +420,27 @@ mod tests {
         assert!(check_upload("mp3", 0).unwrap_err().contains("vazio"));
         assert!(check_upload("mp3", MAX_UPLOAD + 1).unwrap_err().contains("máximo 300 MB"));
         assert!(check_upload("mp3", MAX_UPLOAD).is_ok());
+    }
+
+    #[test]
+    fn check_path_e_a_borda_do_rekordbox() {
+        let dir = std::env::temp_dir().join(format!("dk-check-path-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ok = dir.join("faixa.MP3");
+        std::fs::write(&ok, b"x").unwrap();
+        let txt = dir.join("senha.txt");
+        std::fs::write(&txt, b"x").unwrap();
+        let vazio = dir.join("vazio.wav");
+        std::fs::write(&vazio, b"").unwrap();
+        assert_eq!(check_path(&ok).unwrap(), "mp3");
+        assert!(check_path(&txt).unwrap_err().contains("não aceito"));
+        assert!(check_path(&vazio).unwrap_err().contains("vazio"));
+        assert!(check_path(&dir.join("sumiu.mp3")).unwrap_err().contains("não encontrada"));
+        assert!(check_path(Path::new("rel/faixa.mp3")).unwrap_err().contains("absoluto"));
+        let pasta = dir.join("pasta.mp3");
+        std::fs::create_dir_all(&pasta).unwrap();
+        assert!(check_path(&pasta).unwrap_err().contains("Não é um arquivo"));
+        std::fs::remove_dir_all(&dir).unwrap();
 
         assert!(check_id("18f3a2b.mp3").is_ok());
         for bad in ["", "..", "../x.mp3", "a/b.mp3", "a\\b.mp3", "semponto", "x.mp3\0", &"a".repeat(70)] {

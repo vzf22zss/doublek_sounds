@@ -56,10 +56,26 @@ fn add_track(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String,
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("Envie o arquivo como bytes".into()) };
     let ext = request.headers().get("x-ext").and_then(|v| v.to_str().ok()).unwrap_or("");
     let ext = track::check_upload(ext, bytes.len())?; // extensão aceita + tamanho (o front já filtrou, mas o comando é a borda)
+    store_track(&app, bytes, &ext)
+}
+
+fn store_track(app: &AppHandle, bytes: &[u8], ext: &str) -> Result<String, String> {
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
     let id = format!("{stamp:x}.{ext}");
-    std::fs::write(track_path(&app, &id)?, bytes).map_err(|e| e.to_string())?;
+    std::fs::write(track_path(app, &id)?, bytes).map_err(|e| e.to_string())?;
     Ok(id)
+}
+
+/// Música da coleção do Rekordbox: copia do caminho no disco para a pasta do app (igual ao upload). Devolve o id.
+#[tauri::command]
+async fn add_track_path(app: AppHandle, path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = PathBuf::from(path);
+        let ext = track::check_path(&path)?;
+        store_track(&app, &std::fs::read(&path).map_err(|e| e.to_string())?, &ext)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -577,6 +593,7 @@ fn main() {
             subscribe,
             start_input,
             add_track,
+            add_track_path,
             remove_track,
             put_track,
             save_backup,
