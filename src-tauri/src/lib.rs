@@ -6,6 +6,7 @@ pub mod links;
 pub mod midi;
 pub mod osc;
 pub mod rec;
+pub mod rekordbox;
 pub mod remote;
 pub mod spout;
 pub mod synth;

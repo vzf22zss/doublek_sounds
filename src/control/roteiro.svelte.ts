@@ -8,7 +8,7 @@ import { lookOf, type Look, type Visual } from '../lib/settings';
 import type { Frame } from '../lib/types';
 import { beatAt, bpmLabel, due, jumped, loadRoteiros, newCue, rampAt, sanitizeRoteiro, stateAt, timeAt, uid, type Cue, type CueKind, type Roteiro, type Tempo } from '../lib/roteiro';
 import type { ShowCommand } from '../lib/commands';
-import { cuesOf, gridOf, mergeRbCues, parseCollection, roteiroOf, type RbCollection, type RbTrack } from '../lib/rekordbox';
+import { cuesOf, gridOf, mergeRbCues, parseCollection, phraseCues, roteiroOf, type RbAnlz, type RbCollection, type RbTrack } from '../lib/rekordbox';
 import { clear as clearFx, EMPTY, startBurst, startRamp, step as stepFx, type FxKind, type Running, type Values } from '../lib/roteiro-fx';
 
 export type TrackInfo = { duration: number; bpm: number; anchor: number; tempo: Tempo[]; peaks: number[]; lows: number[] };
@@ -45,8 +45,14 @@ let ctx: Ctx;
 export const attach = (c: Ctx) => (ctx = c);
 
 // ---------- arquivo / análise ----------
+// waveform de 3 bandas e frases do Rekordbox para a música aberta ($state.raw: dezenas de milhares de pontos)
+let anlz = $state.raw<RbAnlz | null>(null);
+export const rbAnlz = () => anlz;
+
 export async function load(r: Roteiro) {
   rt.busy = 'Analisando a música…';
+  anlz = null;
+  if (r.rb) invoke<RbAnlz | null>('rekordbox_anlz', { location: r.rb }).then((a) => { if (current() === r) anlz = a; }, () => {});
   try {
     const [lo, hi] = ctx.range();
     const info = await invoke<TrackInfo>('load_track', { id: r.track, lo, hi, output: rt.output || null });
@@ -140,6 +146,15 @@ export async function createFromRekordbox(t: RbTrack) {
     rt.busy = '';
     ctx.status('Não consegui trazer a música do Rekordbox: ' + e);
   }
+}
+
+/** Um ponto de cena no começo de cada frase do Rekordbox (só onde ainda não há ponto). */
+export function addPhraseCues() {
+  const r = current();
+  if (!r || !anlz?.phrases.length) return;
+  const add = phraseCues(anlz.phrases, r);
+  r.cues.push(...add);
+  ctx.status(add.length ? `${add.length} pontos nas frases do Rekordbox` : 'Todas as frases já têm ponto.');
 }
 
 /** Refaz a grade e os cues do roteiro atual a partir do Rekordbox; os pontos que o DJ criou ficam. */

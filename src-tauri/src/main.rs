@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use doublek_lib::analysis::{BeatCmd, Params};
-use doublek_lib::{audio, diary, links, midi, rec, spout, track};
+use doublek_lib::{audio, diary, links, midi, rec, rekordbox, spout, track};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -64,6 +64,14 @@ fn store_track(app: &AppHandle, bytes: &[u8], ext: &str) -> Result<String, Strin
     let id = format!("{stamp:x}.{ext}");
     std::fs::write(track_path(app, &id)?, bytes).map_err(|e| e.to_string())?;
     Ok(id)
+}
+
+/// Waveform de 3 bandas e frases que o Rekordbox gravou para a música em `location` (caminho do XML).
+/// `None` = o Rekordbox deste computador não analisou a faixa (ou não está instalado).
+#[tauri::command]
+async fn rekordbox_anlz(location: String) -> Result<Option<rekordbox::Anlz>, String> {
+    let root = rekordbox::default_root().ok_or("APPDATA não definido")?;
+    tauri::async_runtime::spawn_blocking(move || rekordbox::for_track(&root, &location)).await.map_err(|e| e.to_string())?
 }
 
 /// Música da coleção do Rekordbox: copia do caminho no disco para a pasta do app (igual ao upload). Devolve o id.
@@ -594,6 +602,7 @@ fn main() {
             start_input,
             add_track,
             add_track_path,
+            rekordbox_anlz,
             remove_track,
             put_track,
             save_backup,

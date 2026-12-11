@@ -36,6 +36,43 @@ async function finish(code) {
 }
 setTimeout(() => { console.log('TEMPO ESGOTADO (40 min)'); R.ok('geral', 'smoke terminou no tempo', false); finish(2); }, 40 * 60000).unref();
 
+const RB_APPDATA = path.join(OUT, 'rb-appdata');
+
+/** ANLZ sintético no formato do Rekordbox (big-endian, PMAI + tags; djl-analysis.deepsymmetry.org): PPTH, PQTZ, PWV7, PSSI mascarado. */
+function anlzFile(tags) {
+  const head = Buffer.alloc(0x1c);
+  head.write('PMAI'); head.writeUInt32BE(0x1c, 4); head.writeUInt32BE(0x1c + tags.reduce((n, t) => n + t.length, 0), 8);
+  return Buffer.concat([head, ...tags]);
+}
+function anlzTag(code, hdr, body) {
+  const h = Buffer.alloc(12);
+  h.write(code); h.writeUInt32BE(hdr, 4); h.writeUInt32BE(12 + body.length, 8);
+  return Buffer.concat([h, body]);
+}
+function writeAnlz(audio, bpm, t0, secs) {
+  const dir = path.join(RB_APPDATA, 'Pioneer', 'rekordbox', 'share', 'PIONEER', 'USBANLZ', 'P0E2', 'E2E0001');
+  fs.mkdirSync(dir, { recursive: true });
+  const p = Buffer.from(audio.replace(/\\/g, '/') + '\0', 'utf16le').swap16();
+  const ppth = anlzTag('PPTH', 0x10, Buffer.concat([Buffer.from([0, 0, 0, 0]).fill(0), p]));
+  ppth.writeUInt32BE(p.length, 12);
+  const nb = Math.floor((secs - t0) * bpm / 60), q = Buffer.alloc(12 + nb * 8);
+  q.writeUInt32BE(0x800000, 4); q.writeUInt32BE(nb, 8);
+  for (let i = 0; i < nb; i++) { q.writeUInt16BE((i % 4) + 1, 12 + i * 8); q.writeUInt16BE(bpm * 100, 14 + i * 8); q.writeUInt32BE(Math.round((t0 + i * 60 / bpm) * 1000), 16 + i * 8); }
+  // waveform: grave pulsando no beat, médio e agudo baixos e constantes
+  const n = secs * 150, w = Buffer.alloc(12 + n * 3);
+  w.writeUInt32BE(3, 0); w.writeUInt32BE(n, 4); w.writeUInt32BE(0x960000, 8);
+  for (let i = 0; i < n; i++) { const ph = ((i / 150 - t0) * bpm / 60) % 1; w[12 + i * 3] = 60; w[13 + i * 3] = 25; w[14 + i * 3] = ph >= 0 && ph < 0.25 ? 200 : 40; }
+  // frases (humor high): Intro 1 no beat 1, Up 1 no 17, Chorus 1 no 33, fim no 48; máscara do Rekordbox 6+
+  const ps = [[1, 1, 1], [17, 2, 0], [33, 5, 1]], s = Buffer.alloc(0x20 + ps.length * 24);
+  s.write('PSSI'); s.writeUInt32BE(0x20, 4); s.writeUInt32BE(s.length, 8); s.writeUInt32BE(24, 12); s.writeUInt16BE(ps.length, 16); s.writeUInt16BE(1, 18); s.writeUInt16BE(48, 26);
+  ps.forEach(([beat, kind, k1], i) => { const o = 0x20 + i * 24; s.writeUInt16BE(i + 1, o); s.writeUInt16BE(beat, o + 2); s.writeUInt16BE(kind, o + 4); s[o + 7] = k1; });
+  const MASK = [0xcb, 0xe1, 0xee, 0xfa, 0xe5, 0xee, 0xad, 0xee, 0xe9, 0xd2, 0xe9, 0xeb, 0xe1, 0xe9, 0xf3, 0xe8, 0xe9, 0xf4, 0xe1];
+  for (let i = 0x12; i < s.length; i++) s[i] ^= (MASK[(i - 0x12) % 19] + ps.length) & 0xff;
+  fs.writeFileSync(path.join(dir, 'ANLZ0000.DAT'), anlzFile([ppth, anlzTag('PQTZ', 0x18, q)]));
+  fs.writeFileSync(path.join(dir, 'ANLZ0000.EXT'), anlzFile([s]));
+  fs.writeFileSync(path.join(dir, 'ANLZ0000.2EX'), anlzFile([anlzTag('PWV7', 0x18, w)]));
+}
+
 /** Um exe novo para o bloco `current`: abre, roda, confere console e fechamento do telão. */
 async function session(current, M) {
   const errs = { controle: [], 'telão': [], celular: [] };
@@ -44,7 +81,8 @@ async function session(current, M) {
     p.on('console', (m) => { if (m.type() === 'error' || /Content Security Policy|Refused/.test(m.text())) errs[n].push(m.text().slice(0, 200)); });
   };
   console.log(`\n== ${current} ==`);
-  app = await launchApp({ exe: arg('exe') });
+  // bloco rekordbox: APPDATA só para achar a pasta USBANLZ de teste (rekordbox::default_root lê a variável)
+  app = await launchApp({ exe: arg('exe'), env: current === 'rekordbox' ? { APPDATA: RB_APPDATA } : {} });
   console.log(`exe: ${app.exe} · pasta isolada: ${app.dir} · porta ${app.port}`);
   const c = await app.pageFor('control.html');
   if (!c) throw new Error('janela de controle não apareceu');
@@ -447,6 +485,7 @@ async function session(current, M) {
       buf.writeInt16LE(t >= 0 && ph < 0.03 ? Math.round(20000 * Math.sin(2 * Math.PI * 60 * ph) * (1 - ph / 0.03)) : 0, 44 + i * 2);
     }
     fs.writeFileSync(wav, buf);
+    writeAnlz(wav, 145, 0.1, 20);
     const loc = 'file://localhost/' + wav.replace(/\\/g, '/').split('/').map((x, i) => (i ? encodeURIComponent(x) : x)).join('/');
     const xml = path.join(OUT, 'rekordbox.xml');
     fs.writeFileSync(xml, `<?xml version="1.0" encoding="UTF-8"?>
@@ -474,6 +513,15 @@ async function session(current, M) {
     const ro = await c.evaluate(() => JSON.parse(localStorage.getItem('doublek.roteiros')).data.find((r) => r.rb));
     R.ok('rekordbox', 'grade: 145 BPM, 1º beat em 0,1 s, compasso no beat 3 (Battito 2)', ro?.bpm === 145 && Math.abs(ro.anchor - 0.1) < 1e-9 && ro.barShift === 3, JSON.stringify(ro && { bpm: ro.bpm, anchor: ro.anchor, barShift: ro.barShift }));
     R.ok('rekordbox', 'cues viram pontos de cena (memory → pad 1 no beat 0; hot B "Drop" → pad 2 no beat 20)', JSON.stringify(ro?.cues.map((x) => [x.beat, x.scene, x.label, x.src])) === JSON.stringify([[0, 0, 'Memory', 'rb'], [20, 1, 'Drop', 'rb']]), JSON.stringify(ro?.cues));
+    // análise do Rekordbox (ANLZ): waveform de 3 bandas e frases na timeline; pontos nas frases
+    const an = await inv('rekordbox_anlz', { location: ro?.rb ?? '' });
+    R.ok('rekordbox', 'ANLZ achado pelo caminho: waveform 3 bandas (20 s a 20 ms) e 3 frases', an.ok && an.v?.wave?.low.length === 1000 && an.v.phrases.map((p) => p.label).join() === 'Intro 1,Up 1,Chorus 1', JSON.stringify(an.ok ? { n: an.v?.wave?.low.length, phrases: an.v?.phrases } : an));
+    R.ok('rekordbox', 'painel avisa a waveform do Rekordbox e oferece pontos nas frases', !!(await until(async () => /Waveform e frases do Rekordbox/.test(await body()) && /Pontos nas frases \(3\)/.test(await body()), 8000)));
+    await click('Pontos nas frases');
+    await wait(500);
+    const ro2 = await c.evaluate(() => JSON.parse(localStorage.getItem('doublek.roteiros')).data.find((r) => r.rb));
+    R.ok('rekordbox', 'pontos nas frases: Up 1 → cena 2 no beat 16, Chorus 1 → cena 3 no beat 32 (beat 0 já tinha ponto)', JSON.stringify(ro2?.cues.filter((x) => /Up|Chorus/.test(x.label)).map((x) => [x.beat, x.scene, x.label])) === JSON.stringify([[16, 1, 'Up 1'], [32, 2, 'Chorus 1']]), JSON.stringify(ro2?.cues.map((x) => [x.beat, x.label])));
+    await c.screenshot({ path: path.join(OUT, 'rekordbox-waveform.png') });
     const copied = ro && (await inv('load_track', { id: ro.track, lo: 120, hi: 190, output: null }));
     R.ok('rekordbox', 'música copiada para o app e decodificada (20 s)', !!copied?.ok && Math.abs(copied.v.duration - 20) < 0.1, JSON.stringify(copied?.ok ? { duration: copied.v.duration, bpm: copied.v.bpm } : copied));
     // faixa cujo arquivo sumiu: erro claro, sem roteiro novo

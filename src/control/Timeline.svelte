@@ -3,7 +3,8 @@
   // Clique = posiciona · duplo clique = novo ponto (no beat; Shift = no compasso) · arrastar ponto = move
   // · arrastar o fundo = rola · roda = zoom · Delete = apaga o ponto selecionado.
   import { untrack } from 'svelte';
-  import { rt, current, addCue, deleteCue, seek, play, pause, stop, nudge, setMode } from './roteiro.svelte';
+  import { rt, current, addCue, deleteCue, seek, play, pause, stop, nudge, setMode, rbAnlz } from './roteiro.svelte';
+  import { PHRASE_COLOR } from '../lib/rekordbox';
   import { barLabel, beatAt, cueLabel, snap, timeAt, type Cue } from '../lib/roteiro';
   import { listVideos } from '../lib/assets';
   import { learnable } from './midi.svelte';
@@ -34,6 +35,7 @@
     return () => cancelAnimationFrame(raf);
   });
 
+  const wavePeak = new WeakMap<object, number>(); // maior valor da waveform do Rekordbox (escala), calculado 1×
   const xOf = (beat: number) => (beat - view0) * ppb;
   const beatOf = (x: number) => view0 + x / ppb;
 
@@ -55,8 +57,29 @@
     if (rt.running && (xOf(rt.cursor) > W * 0.8 || xOf(rt.cursor) < 0)) view0 = rt.cursor - (W * 0.2) / ppb;
     const top = LABEL_H + 4, mid = top + (H - top) / 2, amp = (H - top) / 2 - 2;
 
-    // forma de onda
-    if (info) {
+    // frases do Rekordbox: faixa colorida atrás da onda, com o nome no começo
+    const an = rbAnlz();
+    for (const p of an?.phrases ?? []) {
+      const x0 = xOf(beatAt(ro, p.t)), x1 = xOf(beatAt(ro, p.end));
+      if (x1 < 0 || x0 > W) continue;
+      ctx.fillStyle = PHRASE_COLOR[p.group] + '22';
+      ctx.fillRect(x0, top, x1 - x0, H - top);
+    }
+    // forma de onda: a de 3 bandas do Rekordbox (grave azul, médio âmbar, agudo branco, como lá), senão a nossa
+    const wv = an?.wave;
+    if (wv && wv.low.length) {
+      const peak = (wavePeak.get(wv) ?? wavePeak.set(wv, Math.max(1, ...[wv.low, wv.mid, wv.high].map((a) => a.reduce((m, v) => Math.max(m, v), 0)))).get(wv))!;
+      const bands = [[wv.low, '#1f5fd6'], [wv.mid, '#f2a33a'], [wv.high, '#f4f4f8']] as const;
+      for (let x = 0; x < W; x++) {
+        const i = Math.floor(timeAt(ro, beatOf(x)) / 0.02);
+        if (i < 0 || i >= wv.low.length) continue;
+        for (const [a, col] of bands) {
+          const h = (a[i] / peak) * amp;
+          ctx.fillStyle = col;
+          ctx.fillRect(x, mid - h, 1, h * 2);
+        }
+      }
+    } else if (info) {
       for (let x = 0; x < W; x++) {
         const i = Math.floor(timeAt(ro, beatOf(x)) / 0.02);
         if (i < 0 || i >= info.peaks.length) continue;
@@ -64,6 +87,18 @@
         ctx.fillStyle = low > 0.5 ? `rgba(255,77,141,${0.35 + low * 0.5})` : 'rgba(124,92,255,.55)';
         ctx.fillRect(x, mid - h, 1, h * 2);
       }
+    }
+    // nome das frases por cima da onda
+    for (const p of an?.phrases ?? []) {
+      const x0 = xOf(beatAt(ro, p.t)), x1 = xOf(beatAt(ro, p.end));
+      if (x1 < 0 || x0 > W) continue;
+      ctx.fillStyle = PHRASE_COLOR[p.group];
+      ctx.fillRect(x0, top, x1 - x0, 3);
+      const tx = Math.max(x0, 0) + 3, tw = ctx.measureText(p.label).width;
+      ctx.fillStyle = 'rgba(11,11,16,.75)';
+      ctx.fillRect(tx - 2, top + 4, tw + 4, 12);
+      ctx.fillStyle = PHRASE_COLOR[p.group];
+      ctx.fillText(p.label, tx, top + 13);
     }
     // grade
     const b0 = Math.ceil(beatOf(0)), b1 = beatOf(W), every = ppb * 4 >= 34 ? 1 : ppb * 16 >= 34 ? 4 : 16;

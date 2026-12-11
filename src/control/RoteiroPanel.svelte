@@ -1,7 +1,7 @@
 <script lang="ts">
   // Aba Roteiro: escolher/criar roteiro, grade (BPM, 1º tempo), quem toca, modo e o ponto selecionado.
   import { invoke } from '@tauri-apps/api/core';
-  import { rt, current, selectedCue, create, open, remove, load, replaceTrack, exportFile, importFile, addCue, deleteCue, setMode, rb, rbCollection, rbTrackOf, openRekordbox, createFromRekordbox, pullRekordbox } from './roteiro.svelte';
+  import { rt, current, selectedCue, create, open, remove, load, replaceTrack, exportFile, importFile, addCue, deleteCue, setMode, rb, rbCollection, rbTrackOf, openRekordbox, createFromRekordbox, pullRekordbox, rbAnlz, addPhraseCues } from './roteiro.svelte';
   import { search } from '../lib/rekordbox';
   import { barLabel, bpmLabel, FX_NAMES, KIND_NAMES, KNOBS, newCue, nudgeGrid, type CueKind } from '../lib/roteiro';
   import { listVideos } from '../lib/assets';
@@ -84,7 +84,9 @@
       </div>
       <button onclick={() => { r.bpm = 0; load(r); }} title="Refaz a análise do BPM com a faixa de andamento da aba Áudio">Analisar de novo</button>
       {#if r.rb}<button onclick={pullRekordbox} disabled={!rbTrackOf(r)} title={rbTrackOf(r) ? 'Volta a grade para a do Rekordbox e atualiza os pontos que vieram dos cues dele (os seus ficam)' : 'Abra a coleção do Rekordbox (botão Rekordbox…) que tem esta música'}>Puxar do Rekordbox</button>{/if}
+      {#if rbAnlz()?.phrases.length}<button onclick={addPhraseCues} title="Um ponto de cena no começo de cada frase do Rekordbox (Intro → cena 1, Up → 2, Chorus → 3, Down → 4), só onde ainda não há ponto">Pontos nas frases ({rbAnlz()!.phrases.length})</button>{/if}
     </div>
+    {#if r.rb}<p class="keys">{rbAnlz()?.wave ? 'Waveform e frases do Rekordbox na timeline.' : 'Sem a análise do Rekordbox neste computador: a timeline usa a waveform do app.'}</p>{/if}
     {#if r.tempo}<p class="keys" title="A análise achou trechos com andamentos diferentes; a timeline e o app seguem cada um">Andamento muda na música: {bpmLabel(r)} ({r.tempo.length} trechos)</p>{/if}
 
     <h2>Quem toca a música</h2>

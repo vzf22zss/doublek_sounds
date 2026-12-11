@@ -100,10 +100,10 @@ export async function killAndRemove(dir, childPid) {
 
 /** Lança o exe com pasta de dados e porta de depuração próprias e conecta uma vez. O endpoint de depuração do WebView2
  *  às vezes congela na conexão: aí fecha tudo e tenta de novo com pasta e porta novas (`attempts` vezes). */
-export async function launchApp({ exe, settleMs = 12000, attempts = 3 } = {}) {
+export async function launchApp({ exe, settleMs = 12000, attempts = 3, env = {} } = {}) {
   exe = checkExe(exe ?? path.join(REPO, 'src-tauri', 'target', 'release', 'doublek-visuals.exe'));
   for (let i = 1; ; i++) {
-    try { return await launchOnce(exe, settleMs); } catch (e) {
+    try { return await launchOnce(exe, settleMs, env); } catch (e) {
       if (i >= attempts) throw e;
       console.log(`(tentativa ${i}: ${e.message} — de novo com pasta e porta novas)`);
       await wait(3000);
@@ -111,11 +111,11 @@ export async function launchApp({ exe, settleMs = 12000, attempts = 3 } = {}) {
   }
 }
 
-async function launchOnce(exe, settleMs) {
+async function launchOnce(exe, settleMs, env) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doublek-e2e-app-'));
   const port = await freeTcpPort();
   const child = spawn(exe, [], {
-    env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: dir, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
+    env: { ...process.env, ...env, WEBVIEW2_USER_DATA_FOLDER: dir, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
     stdio: 'ignore',
   });
   const close = () => killAndRemove(dir, child.pid);

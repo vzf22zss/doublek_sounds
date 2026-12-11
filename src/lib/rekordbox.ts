@@ -165,6 +165,31 @@ export function cuesOf(t: RbTrack, r: Roteiro): Cue[] {
   return [...at.values()].sort((a, b) => a.beat - b.beat).map(({ hot: _, ...c }) => c);
 }
 
+// ---------- análise (ANLZ) que o Rust lê da pasta do Rekordbox: src-tauri/src/rekordbox.rs ----------
+export type RbGroup = 'intro' | 'up' | 'down' | 'chorus' | 'verse' | 'bridge' | 'outro';
+export type RbPhrase = { t: number; end: number; group: RbGroup; label: string };
+/** Waveform de 3 bandas a cada 20 ms (a base do TrackInfo) + frases em segundos. */
+export type RbAnlz = { wave: { low: number[]; mid: number[]; high: number[] } | null; phrases: RbPhrase[] };
+
+/** Cena padrão de cada tipo de frase (pad 1–8 = 0–7); o DJ troca depois no ponto. */
+export const PHRASE_SCENE: Record<RbGroup, number> = { intro: 0, verse: 1, up: 1, chorus: 2, down: 3, bridge: 3, outro: 0 };
+export const PHRASE_COLOR: Record<RbGroup, string> = {
+  intro: '#5b8cff', verse: '#8f7cff', up: '#ffb020', chorus: '#ff4d6d', down: '#3ec7c2', bridge: '#3ec7c2', outro: '#5b8cff',
+};
+
+/** Um ponto de cena no começo de cada frase, só onde ainda não há ponto (clicar de novo não duplica). */
+export function phraseCues(phrases: RbPhrase[], r: Roteiro): Cue[] {
+  if (!r.bpm) return [];
+  const taken = new Set(r.cues.map((c) => c.beat)), out: Cue[] = [];
+  for (const p of phrases) {
+    const beat = Math.round(beatAt(r, p.t));
+    if (taken.has(beat)) continue;
+    taken.add(beat);
+    out.push({ id: uid(), beat, kind: 'scene', scene: PHRASE_SCENE[p.group] ?? 0, fade: 0, label: p.label, src: 'rb' });
+  }
+  return out;
+}
+
 /** Troca os pontos que vieram do Rekordbox pelos novos; os pontos do DJ ficam. */
 export const mergeRbCues = (cues: Cue[], rb: Cue[]) => [...cues.filter((c) => c.src !== 'rb'), ...rb];
 

@@ -1,6 +1,6 @@
 // node src/lib/rekordbox.check.ts — coleção XML do Rekordbox → grade e pontos do roteiro.
 import assert from 'node:assert/strict';
-import { cuesOf, gridOf, locationToPath, mergeRbCues, parseCollection, roteiroOf, search, unescape, type RbTrack } from './rekordbox.ts';
+import { cuesOf, gridOf, locationToPath, mergeRbCues, parseCollection, phraseCues, roteiroOf, search, unescape, type RbTrack } from './rekordbox.ts';
 import { beatAt, cueLabel, sanitizeRoteiro, timeAt } from './roteiro.ts';
 
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
@@ -127,5 +127,19 @@ assert.equal(back.rb, r.rb);
 assert.equal(back.cues.filter((x) => x.src === 'rb').length, 3);
 assert.equal(back.cues.find((x) => x.beat === 160)!.label, 'Drop');
 assert.equal(back.cues.find((x) => x.id === 'meu')!.src, undefined);
+
+// ---------- frases → pontos ----------
+const rf = roteiroOf(peyote, 'ff.mp3'); // 148 BPM, beat 0 em 0,12 s
+rf.cues = [{ id: 'meu', beat: 64, kind: 'fx' }];
+const ph = [
+  { t: 0.12, end: 26.06, group: 'intro', label: 'Intro 1' },
+  { t: 26.06, end: 52.0, group: 'up', label: 'Up 2' },        // beat 64: já tem ponto do DJ → fica de fora
+  { t: 52.0, end: 103.9, group: 'chorus', label: 'Chorus 1' },
+] as const;
+const pc = phraseCues([...ph], rf);
+assert.deepEqual(pc.map((x) => [x.beat, x.scene, x.label, x.src]), [[0, 0, 'Intro 1', 'rb'], [128, 2, 'Chorus 1', 'rb']]);
+rf.cues.push(...pc);
+assert.deepEqual(phraseCues([...ph], rf), [], 'clicar de novo não duplica');
+assert.deepEqual(phraseCues([...ph], { ...rf, bpm: 0 }), []);
 
 console.log('rekordbox: ok');
