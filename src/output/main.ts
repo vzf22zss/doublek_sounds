@@ -5,6 +5,7 @@ import './output.css';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { Renderer } from '../render/renderer';
+import { rbWave, type RbWave } from '../render/music';
 import { loadVisual, type Visual } from '../lib/settings';
 import { assetSync, preloadVideo } from '../lib/assets';
 import { FrameStats, type Telemetry } from '../lib/telemetry';
@@ -17,6 +18,7 @@ let v = loadVisual();
 let r: Renderer | null = null;
 let sync: ReturnType<typeof assetSync> | null = null;
 let lastFrame: Frame | null = null;
+let wave: RbWave | null = null; // waveform do Rekordbox da faixa do roteiro
 let lost = false;
 
 const report = (level: 'warn' | 'error', msg: string) => emitTo('control', 'output-log', { level, msg });
@@ -31,6 +33,7 @@ function start() {
     sync(v, true);
     r.onBudget = (i) => emitTo('control', 'psy-budget', i); // orçamento do Psy Engine só no telão (o preview roda a 30 fps)
     if (lastFrame) r.setFrame(lastFrame);
+    r.setRbWave(wave);
     fx.reload(true);
   } catch (e) {
     r = null;
@@ -57,6 +60,8 @@ const blackout = () => document.body.classList.toggle('black', !!v.blackout);
 blackout();
 listen<Visual>('visual', (e) => { v = e.payload; blackout(); r?.setVisual(v); sync?.(v); fx.onVisual(v); });
 listen('assets', () => sync?.(v, true));
+// waveform do Rekordbox da faixa do roteiro: chega 1× por faixa (e de novo quando o telão reabre)
+listen<Parameters<typeof rbWave>[0]>('rb-wave', (e) => { wave = rbWave(e.payload); r?.setRbWave(wave); });
 // próximo vídeo (roteiro ou cena no PREVIEW): troca instantânea. Com o ouvinte pronto, avisa o controle, que reenvia a
 // pré-carga atual — o telão aberto depois de preparar a cena também a recebe (D-19a)
 listen<string[]>('preload', (e) => preloadVideo(e.payload[0] ?? '')).then(() => emitTo('control', 'output-ready'));

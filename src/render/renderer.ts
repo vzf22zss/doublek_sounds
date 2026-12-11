@@ -30,7 +30,7 @@ import type { Frame } from '../lib/types';
 import type { Source, Visual } from '../lib/settings';
 import type { Prepared } from '../lib/assets';
 import { percentile } from '../lib/telemetry';
-import { music, musicFrame, musicState } from './music';
+import { music, musicFrame, musicState, type RbWave } from './music';
 import { budgetState, budgetStep, effQuality, ESTIMATE, type BudgetInfo } from './budget';
 import { program, quad, use, type Prog } from './gl/program';
 import { bind, dropTarget, target, texture, upload } from './gl/texture';
@@ -141,6 +141,8 @@ export class Renderer {
   setVisual(v: Visual) { this.v = v; }
 
   setFrame(f: Frame) { musicFrame(this.st, f, this.v, performance.now()); }
+  /** Waveform do Rekordbox da faixa do roteiro (já normalizada por `rbWave`); null = só o áudio. */
+  setRbWave(w: RbWave | null) { this.st.rbWave = w; }
 
   setLogo(p: Prepared) {
     upload(this.gl, this.tex.logo, p.image);

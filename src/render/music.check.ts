@@ -1,6 +1,6 @@
 // npm run check — lógica musical do renderer (DK-021): envelopes, fase, fontes, drop, strobe e blackout.
 import assert from 'node:assert/strict';
-import { BURST_HZ, BURST_MS, burst, burstState, mod, music, musicFrame, musicState, type MusicUniforms } from './music.ts';
+import { BURST_HZ, BURST_MS, burst, burstState, mixWave, mod, music, musicFrame, musicState, rbWave, RB_MAX, type MusicUniforms } from './music.ts';
 import { VISUAL, type Visual } from '../lib/settings.ts';
 import { SAFE_STROBE_MAX, MAX_FLASH_HZ } from '../lib/safety.ts';
 import type { Frame } from '../lib/types.ts';
@@ -331,4 +331,32 @@ console.log('music: ok');
   assert.ok(maxP < 0.06, `kick sem grave pulsou: ${maxP.toFixed(3)}`);
   assert.ok(u.presence < 0.1, `kick sem grave segurou o "tem kick": presence ${u.presence.toFixed(2)}`);
   close(u.p, (0.05 * 0.6 + 0.6 * 0.4) * v.wave, 'segue a onda do pad', 0.02);
+}
+
+// waveform do Rekordbox (fase 3b): mistura com o áudio, o áudio manda
+{
+  const w = rbWave({ low: [0, 200, 100], mid: [0, 100, 50], high: [0, 50, 25] })!;
+  close(w.low[1], 1, 'normaliza pelo pico da faixa');
+  const lv = [0.4, 0.4, 0.4, 0.4, 0.4];
+  assert.equal(mixWave(lv, w, 0.03, 0, 0.08), lv, 'peso 0 = só o áudio');
+  assert.deepEqual(mixWave(lv, w, 0.03, 0.25, 0.08).map((x) => +x.toFixed(4)), [0.55, 0.55, 0.425, 0.3625, 0.3625], 'grave→sub/bass, médio→mid, agudo→click/air');
+  assert.deepEqual(mixWave(lv, w, 0.03, 9, 0.08), mixWave(lv, w, 0.03, RB_MAX, 0.08), 'peso acima de 0,5 vale 0,5');
+  const quiet = [0.02, 0.01, 0.03, 0.01, 0];
+  assert.equal(mixWave(quiet, w, 0.03, 0.5, 0.08), quiet, 'silêncio no áudio continua silêncio');
+  assert.equal(mixWave(lv, w, 9, 0.5, 0.08), lv, 'fora da waveform: só o áudio');
+  assert.equal(mixWave(lv, w, -1, 0.5, 0.08), lv);
+  assert.equal(rbWave(null), null);
+  assert.equal(rbWave({ low: [], mid: [], high: [] }), null);
+
+  // no music(): só com a faixa tocando pelo app (pos ≥ 0); ao vivo (pos −1) ou sem waveform, igual a antes
+  const sub = (pos: number, wave: boolean, weight = 0.3) => {
+    const st = musicState(), v = V({ rbWeight: weight });
+    if (wave) st.rbWave = w;
+    musicFrame(st, F({ pos, levels: [0.4, 0.4, 0.4, 0.4, 0.4] }), v, 1000);
+    return music(st, v, 1000).S.sub;
+  };
+  close(sub(0.03, false), 0.4, 'sem waveform');
+  close(sub(-1, true), 0.4, 'entrada ao vivo: sem posição na faixa');
+  close(sub(0.03, true, 0), 0.4, 'peso 0');
+  close(sub(0.03, true), 0.7 * 0.4 + 0.3 * 1, 'app tocando: o sub segue a waveform');
 }

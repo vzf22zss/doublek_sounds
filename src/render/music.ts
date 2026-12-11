@@ -20,7 +20,32 @@ export type MusicState = {
   hits: number[];  // índices dos beats em que veio kick (os últimos 32)
   rings: Ring[];
   spec: Float32Array;
+  rbWave: RbWave | null; // waveform do Rekordbox da faixa que o app toca (null = só o áudio)
 };
+
+/** Waveform de 3 bandas do Rekordbox, 0–1 pelo pico da faixa, um ponto a cada 20 ms (src-tauri/src/rekordbox.rs). */
+export type RbWave = { low: Float32Array; mid: Float32Array; high: Float32Array };
+/** O áudio real manda: a waveform nunca passa de metade da mistura. */
+export const RB_MAX = 0.5;
+
+export function rbWave(w: { low: number[]; mid: number[]; high: number[] } | null | undefined): RbWave | null {
+  if (!w?.low?.length) return null;
+  const peak = Math.max(1, ...[w.low, w.mid, w.high].map((a) => a.reduce((m, x) => Math.max(m, x), 0)));
+  const f = (a: number[]) => Float32Array.from(a, (x) => Math.min(1, x / peak));
+  return { low: f(w.low), mid: f(w.mid), high: f(w.high) };
+}
+
+/**
+ * Níveis do áudio (sub, bass, mid, click, air) misturados com a waveform no instante `t` (s) da faixa:
+ * `(1 − peso)·áudio + peso·waveform` (grave → sub/bass, médio → mid, agudo → click/air), peso até RB_MAX.
+ * Áudio abaixo de `thr` (silêncio) fica como está: a logo para mesmo que a waveform diga que há som.
+ */
+export function mixWave(lv: readonly number[], w: RbWave, t: number, weight: number, thr: number): readonly number[] {
+  const i = Math.floor(t / 0.02), k = Math.min(RB_MAX, Math.max(0, weight || 0));
+  if (!k || i < 0 || i >= w.low.length || Math.max(...lv) < thr) return lv;
+  const wf = [w.low[i], w.low[i], w.mid[i], w.high[i], w.high[i]];
+  return lv.map((x, j) => (1 - k) * x + k * (wf[j] ?? 0));
+}
 
 export type MusicUniforms = {
   now: number;           // ms (relógio do quadro)
@@ -47,7 +72,7 @@ export type MusicUniforms = {
 export const musicState = (): MusicState => ({
   frame: null, rxAt: 0, lastT: 0, lastKickRx: -1e9, strength: 0.8,
   kickEnv: 0, waveEnv: 0, presence: 0, black: 0, dropEnv: 1,
-  prevPh: 0, lastTrig: -1e9, absBeat: 0, paused: false, sil: 0, kickLvl: 0.8, kickPk: 0, detAt: -1e9, hits: [], rings: [], spec: new Float32Array(64),
+  prevPh: 0, lastTrig: -1e9, absBeat: 0, paused: false, sil: 0, kickLvl: 0.8, kickPk: 0, detAt: -1e9, hits: [], rings: [], spec: new Float32Array(64), rbWave: null,
 });
 
 /** Pausa (Onda 10): nenhum kick há este tanto de beats. 2,5 e não 1,6 para um kick que faltou (2 beats) não cortar o pulso. */
@@ -158,7 +183,9 @@ export function music(st: MusicState, v: Visual, now: number): MusicUniforms {
   st.kickEnv *= Math.exp(-dt / Math.max(0.01, v.rel));
   const b = !stale && f && live ? f.bands : [0, 0, 0, 0, 0];
   // fontes e onda na régua de ~1 min (`levels`): na de 4 s (`bands`) o chiado de uma pausa vira ~100 %. Frame antigo: bands
-  const lv = !stale && f && live ? f.levels ?? b : b;
+  let lv: readonly number[] = !stale && f && live ? f.levels ?? b : b;
+  // waveform do Rekordbox na posição da faixa que o app toca (f.pos ≥ 0), só com frame que tem `levels`
+  if (st.rbWave && f?.levels && f.pos >= 0 && live && !stale) lv = mixWave(lv, st.rbWave, f.pos + (now - st.rxAt) / 1000, v.rbWeight, v.pauseThr);
   // o pulso do kick tem a altura do volume dele (sub ÷ pico do último minuto): kick fraco, pulso pequeno. A régua
   // do Kick passa a falar de volume, não da certeza da detecção. Sem piso: um "kick" sem grave (ruído do pad num
   // breakdown, que o detector às vezes aceita) não vira pulso

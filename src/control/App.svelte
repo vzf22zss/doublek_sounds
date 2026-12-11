@@ -8,10 +8,11 @@
   import Performance from './Performance.svelte';
   import Timeline from './Timeline.svelte';
   import RoteiroPanel from './RoteiroPanel.svelte';
-  import { rt, toggleSound, attach as attachRoteiro, tick as roteiroTick, play as roteiroPlay, stop as roteiroStop, pause as roteiroPause, nudge as roteiroNudge, burst as roteiroBurst, ramp as roteiroRamp, cancelFx as roteiroCancelFx } from './roteiro.svelte';
+  import { rt, toggleSound, attach as attachRoteiro, tick as roteiroTick, play as roteiroPlay, stop as roteiroStop, pause as roteiroPause, nudge as roteiroNudge, burst as roteiroBurst, ramp as roteiroRamp, cancelFx as roteiroCancelFx, rbAnlz } from './roteiro.svelte';
   import { saveRoteiros } from '../lib/roteiro';
   import { midi, keyOf, bindArmed, clearArmed, keyLabel, learnable, type MidiMsg } from './midi.svelte';
   import { Renderer } from '../render/renderer';
+  import { rbWave } from '../render/music';
   import { PAUSES, VISUAL, loadVisual, saveVisual, type Pause } from '../lib/settings';
   import { SAFE_LOOK, strobeRate } from '../lib/safety';
   import { GATE_HIGH, noiseGate } from '../lib/preshow';
@@ -153,7 +154,13 @@
     preloadVideo(id);
     emitTo('output', 'preload', [id]);
   });
-  onEvent('output-ready', () => { if (lastPre) emitTo('output', 'preload', [lastPre]); }); // telão (re)aberto: a vaga de agora
+  onEvent('output-ready', () => { if (lastPre) emitTo('output', 'preload', [lastPre]); emitTo('output', 'rb-wave', rbAnlz()?.wave ?? null); }); // telão (re)aberto: a vaga de agora e a waveform
+  // waveform do Rekordbox da faixa do roteiro: o PREVIEW e o telão misturam com o áudio (peso rbWeight, o áudio manda)
+  $effect(() => {
+    const w = rbAnlz()?.wave ?? null;
+    preview?.setRbWave(rbWave(w)); // ainda null na 1ª rodada: o efeito do PREVIEW aplica ao criar
+    emitTo('output', 'rb-wave', w);
+  });
   $effect(() => {
     const v = visual, st = staged;
     const pv = st ? { ...v, ...plain(st.look) } as typeof v : v;
@@ -167,6 +174,7 @@
   $effect(() => {
     const v0 = untrack(() => $state.snapshot(vs));
     preview = new Renderer(previewCanvas, { ...v0, renderScale: 0.5 });
+    preview.setRbWave(rbWave(untrack(() => rbAnlz()?.wave ?? null)));
     sync = assetSync(preview, { beat: () => frame }); // a falha de vídeo quem avisa é o telão
     sync(v0, true);
     let raf = 0, last = -1e9;
@@ -987,6 +995,10 @@
         </div>
         {#if vs.pause !== 'beat'}
           <Slider label="Sensibilidade do silêncio" bind:value={vs.pauseThr} learn="pauseThr" min={0} max={0.3} step={0.01} def={VISUAL.pauseThr} fmt={pct} />
+        {/if}
+        {#if rbAnlz()?.wave}
+          <Slider label="Peso da waveform do Rekordbox" bind:value={vs.rbWeight} learn="rbWeight" min={0} max={0.5} step={0.01} def={VISUAL.rbWeight} fmt={pct} />
+          <p class="keys">Com a faixa do Rekordbox tocando pelo app, a logo também segue a waveform de lá (grave, médio, agudo). O áudio real manda: no máximo metade, e silêncio no som continua silêncio.</p>
         {/if}
         <p class="keys">Pausa = sem kick e com o som abaixo da sensibilidade. Parar: a logo fica parada. Respirar: a logo respira devagar, sem pulso nem anéis. Seguir o beat: continua pulsando no beat previsto, como antes. Sem kick mas com música (breakdown), a logo segue a onda.</p>
 

@@ -22,6 +22,8 @@ export const VISUAL = {
   // na pausa (sem kick, nível abaixo de pauseThr): parar, respirar ou seguir o beat (o pulso previsto de antes da Onda 10;
   // as fontes de banda e a onda usam `levels` em todos os modos). Fora das cenas
   pause: 'breathe' as Pause, pauseThr: 0.08,
+  // peso da waveform do Rekordbox na reação (0–0,5: o áudio real manda); só com a faixa do Rekordbox tocando pelo app
+  rbWeight: 0.3,
   mod: {
     amount: 'auto', glow: 'auto', chroma: 'auto', bgPulse: 'auto',
     bgFlash: 'auto', fxFlash: 'auto', fxShake: 'kick', trailZoom: 'auto',
@@ -88,6 +90,7 @@ export function validVisual(raw: unknown): Visual {
   if (![1, 2, 4].includes(v.strobeDiv)) v.strobeDiv = VISUAL.strobeDiv;
   if (!Object.hasOwn(PAUSES, v.pause)) v.pause = VISUAL.pause; // `in` aceitaria 'toString'
   v.pauseThr = Math.min(0.3, Math.max(0, v.pauseThr));
+  v.rbWeight = Math.min(0.5, Math.max(0, v.rbWeight));
   v.layers = sanitizeLayers(v.layers); // dado salvo passa pelo mesmo crivo que o renderer e a UI
   return { ...v, blackout: false, logoOnly: false, react: true };
 }
@@ -102,7 +105,7 @@ export function saveVisual(v: Visual) {
 
 // ---------- cenas ----------
 // Uma cena é o "visual" sem os ajustes de operação (sincronia, desempenho, blackout, recorte da logo).
-const NOT_IN_SCENE = ['renderScale', 'psyQuality', 'psyAuto', 'psyBudgetMs', 'psySafe', 'layerSolo', 'fxSafe', 'offset', 'predict', 'pause', 'pauseThr', 'blackout', 'logoOnly', 'rmWhite', 'white', 'react', 'safeFlash'] as const;
+const NOT_IN_SCENE = ['renderScale', 'psyQuality', 'psyAuto', 'psyBudgetMs', 'psySafe', 'layerSolo', 'fxSafe', 'offset', 'predict', 'pause', 'pauseThr', 'rbWeight', 'blackout', 'logoOnly', 'rmWhite', 'white', 'react', 'safeFlash'] as const;
 export type Look = Omit<Visual, (typeof NOT_IN_SCENE)[number]>;
 export type Scene = { name: string; look: Look } | null;
 
