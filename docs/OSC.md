@@ -11,6 +11,7 @@ Aba **Saída** → **OSC (rede)**:
 3. No cliente (TouchOSC, Pure Data, `oscsend`...), mande para o IP desta máquina e a porta escolhida. Mesma máquina: `127.0.0.1`.
 
 - O dispatcher só aceita a fonte `osc` enquanto o servidor está ligado; desligou, volta a recusar.
+- Mensagens do **rkbx_link** (`/master/time` ou `/time/master`, `/master/track/title`, `/master/track/artist`) não são comandos: alimentam a fonte **Rekordbox** do roteiro e não entram no histórico ([docs/REKORDBOX.md](REKORDBOX.md)). As do rkbx_link que o app não usa (outros decks, `beat/...`, `phrase/...`) caem na regra de baixo.
 - Endereço que não mapeia (ex.: `/doublek/v1/scene/9`) e comando recusado entram no **diário** (Diagnóstico), não na linha de status; o mesmo erro repetido entra no máximo 1× a cada 2 s. Os comandos aceitos aparecem no histórico do Diagnóstico com `source: "osc"`.
 - OSC não conta como "mão do DJ" para o override manual da automação (é tratado como programa externo).
 - Porta, rede local e ligado/desligado ficam salvos em `doublek.settings`. Ao abrir o app, o OSC **religa sozinho só se estava ligado e só em `127.0.0.1`**; com rede local, é preciso clicar de novo.
@@ -58,7 +59,7 @@ Argumentos a mais são ignorados. Endereço desconhecido, índice fora da faixa 
 O valor 0–1 do fader é escalado para a faixa do slider correspondente e arredondado no passo dele (tabela `OSC_PARAMS` em `src/lib/osc.ts`):
 
 - os 22 ajustes do ponto "Knob" do roteiro (`KNOBS` em `src/lib/roteiro.ts`), por exemplo `size` 10–150, `trail` 0–1, `bgHue` −180–180;
-- os demais ajustes numéricos, com a faixa dos sliders: `rel` 0,03–0,5 · `wave` 0–1 · `pauseThr` 0–0,3 (a "Sensibilidade do silêncio" do **Na pausa**, aba Logo › Reação; é ajuste da operação, não entra nas cenas) · `dropFade` 0,25–8 · `bgAngle` 0–360 · `bgBlur` 0–40 · `kaleido` 0–1 · `kaleidoN` 3–12 (inteiro) · `kaleidoSpin` −1–1 · `kaleidoZoom` 0,5–2 · `tunnel` 0–1 · `tunnelSpeed` 0–2 · `tunnelDensity` 0–1 · `mandala` 0–1 · `mandalaPetals` 4–16 (de 2 em 2) · `particles`, `particlesDensity`, `particlesTurb` 0–1 · `particlesDir` 0–360 · `organic` 0–1 · `organicScale` 0,3–3 · `glitch` 0–1.
+- os demais ajustes numéricos, com a faixa dos sliders: `rel` 0,03–0,5 · `wave` 0–1 · `pauseThr` 0–0,3 (a "Sensibilidade do silêncio" do **Na pausa**, aba Logo › Reação; é ajuste da operação, não entra nas cenas) · `rbWeight` 0–0,5 (o "Peso da waveform do Rekordbox", aba Logo › Reação; também fora das cenas) · `dropFade` 0,25–8 · `bgAngle` 0–360 · `bgBlur` 0–40 · `kaleido` 0–1 · `kaleidoN` 3–12 (inteiro) · `kaleidoSpin` −1–1 · `kaleidoZoom` 0,5–2 · `tunnel` 0–1 · `tunnelSpeed` 0–2 · `tunnelDensity` 0–1 · `mandala` 0–1 · `mandalaPetals` 4–16 (de 2 em 2) · `particles`, `particlesDensity`, `particlesTurb` 0–1 · `particlesDir` 0–360 · `organic` 0–1 · `organicScale` 0,3–3 · `glitch` 0–1.
 
 **Fora de propósito:** `strobeDiv` (só aceita 1, 2 ou 4) e os ajustes de operação (`renderScale`, `psyQuality`, `psyBudgetMs`, `offset`, `white`), que não devem mudar no meio do set por um fader de rede. O `npm run check` falha se um ajuste numérico novo do Visual não estiver nem na tabela nem nesta lista.
 

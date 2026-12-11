@@ -13,7 +13,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Rekordbox** ([docs/REKORDBOX.md](docs/REKORDBOX.md)):
   - **Roteiro a partir da coleção:** na aba Roteiro → **Rekordbox…**, escolha o XML exportado do Rekordbox, busque a faixa (por artista, título ou playlist) e clique nela. O roteiro já nasce com a grade de lá (BPM, 1º beat, 1º tempo do compasso, grade dinâmica) e com os hot cues e memory cues como pontos de cena. **Puxar do Rekordbox** atualiza a grade e esses pontos sem mexer nos seus.
   - **Waveform de 3 bandas e frases na timeline**, lidas da análise do Rekordbox deste computador. **Pontos nas frases** cria um ponto de cena no começo de cada intro, subida, drop, breakdown e outro.
-  - **A logo também segue a waveform do Rekordbox** quando o app toca a faixa (aba Áudio → Peso da waveform, até 50 %). O áudio real continua mandando: silêncio no som é silêncio.
+  - **A logo também segue a waveform do Rekordbox** quando o app toca a faixa (aba Logo → Reação → Peso da waveform, até 50 %). O áudio real continua mandando: silêncio no som é silêncio.
   - **Ao vivo:** em Quem toca a música → **Rekordbox**, o roteiro segue a posição do deck master e troca sozinho de roteiro quando a faixa do master muda. Usa o rkbx_link, um programa à parte, mandando OSC para o app.
 
 ## [0.3.16] - 2026-11-04

@@ -218,6 +218,7 @@ Tudo isso entra nas cenas: dá para ter uma cena "orgânica" para o breakdown e 
 | A logo pulsa no silêncio | **Na pausa** em **respirar** ou **parar** e suba a **Sensibilidade do silêncio**. |
 | A logo não mexe com **Sub** (ou Bass, Mid, Hats), a régua fica parada no 0 e a pílula DROP não acende, mas os kicks aparecem | O **Corte de ruído** está alto (a aba Áudio avisa). Dê duplo clique nele para voltar ao padrão e, se for calibrar, calibre com a música **parada**. |
 | No roteiro, a logo pulsa um pouco antes do kick ou 3 vezes por kick | Roteiro feito antes da versão 0.3.12: clique em **Analisar de novo** (ou crie o roteiro de novo, porque os pontos podem andar um pouco). |
+| Roteiro do Rekordbox: "Música não encontrada" | O arquivo mudou de lugar: ache de novo no Rekordbox e exporte o XML outra vez ([docs/REKORDBOX.md](REKORDBOX.md)). |
 | O app pega o baixo rolante como kick | Na aba Áudio, diminua a **Sensibilidade** e deixe **Exigir o "click" do kick** ligado. |
 | O telão engasga | Aba Saída → abaixe a **Resolução de render** (ex.: 75%). |
 
@@ -234,7 +235,7 @@ Quando o básico estiver confortável, o [Guia completo](TUTORIAL.md) mostra:
 - **Vídeo em loop** no fundo;
 - **Preview e TAKE**, **bancos** e **macros** para operar como VJ;
 - **Intelligent Show**: o app troca as cenas sozinho conforme a música;
-- **Roteiro**: efeitos marcados numa música específica;
+- **Roteiro**: efeitos marcados numa música específica, inclusive **direto do Rekordbox** (grade, cues, waveform e frases de lá; ao vivo, o roteiro segue o deck do Rekordbox);
 - **Controladora MIDI**, **MIDI Clock** do CDJ/Traktor, **celular** e **OSC**;
 - **Gravar o telão** (inclusive em vertical, para stories) e **Spout** para o Resolume;
 - **Salvar show** para levar tudo a outro notebook.

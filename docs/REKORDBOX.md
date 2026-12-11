@@ -33,7 +33,7 @@ O app procura a análise em `%APPDATA%\Pioneer\rekordbox\share\PIONEER\USBANLZ`.
 
 ### A logo também segue a waveform
 
-Com a faixa do Rekordbox **tocando pelo app**, a logo e os efeitos que seguem grave, médio ou agudo misturam o áudio com a waveform do Rekordbox naquele ponto. O ajuste fica na aba **Áudio → Peso da waveform do Rekordbox** (padrão 30 %).
+Com a faixa do Rekordbox **tocando pelo app**, a logo e os efeitos que seguem grave, médio ou agudo misturam o áudio com a waveform do Rekordbox naquele ponto. O ajuste fica na aba **Logo → Reação → Peso da waveform do Rekordbox** (padrão 30 %; só aparece com um roteiro do Rekordbox aberto). Aceita MIDI learn e OSC (`/doublek/v1/parameter/rbWeight`).
 
 **O áudio real manda:** o peso vai no máximo até 50 %, e silêncio no som continua silêncio, mesmo que a waveform diga que há música. Na entrada ao vivo (DJ tocando nos decks), a mistura fica desligada.
 

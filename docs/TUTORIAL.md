@@ -296,6 +296,7 @@ Pulso, Brilho e Aberração têm o seletor da fonte e a régua **faixa** (seçã
 | **Seguir a música sem kick** | Nos trechos sem kick, a logo continua respirando com a música. |
 | **Na pausa** | Quando a música silencia (sem kick e com o som baixo): **respirar** (padrão: sem pulso nem anéis, a logo respira devagar), **parar** (fica parada) ou **seguir o beat** (continua pulsando em todo beat previsto, como nas versões antigas). Fora do *seguir o beat*, a logo pulsa nos tempos em que a música tem kick (kick a cada 2 tempos = pulso a cada 2 tempos), e o kick fora do tempo (contratempo) também pulsa. Enquanto o grave toca não é pausa: um kick que o app deixou de ouvir não apaga o pulso. Um breakdown sem kick mas com música não é silêncio: a logo segue a onda. Quando o kick volta, o pulso volta na hora. Aceita MIDI learn (cada toque passa ao próximo modo), OSC (`/doublek/v1/pause/...`) e o celular. |
 | **Sensibilidade do silêncio** | Só aparece com **Na pausa** em *respirar* ou *parar*. Abaixo deste nível (em % do mais alto que tocou no último minuto; de 0% a 30%, padrão 8%), sem kick, é silêncio. Se um trecho baixo da música vira silêncio, diminua; se o chiado de uma pausa ainda mexe a logo, aumente. Aceita MIDI learn. Se você usa **TAP** ou **MIDI Clock** numa música em que o kick não é detectado, escolha **seguir o beat**. |
+| **Peso da waveform do Rekordbox** | Só aparece com um roteiro vindo do Rekordbox aberto, e só vale com o app tocando a música (seção 16). A logo e os efeitos que seguem grave, médio ou agudo misturam o som com a waveform de 3 bandas do Rekordbox naquele ponto da música (de 0% a 50%, padrão 30%). O som manda: a waveform nunca passa da metade, e silêncio no som continua silêncio. Aceita MIDI learn e OSC. |
 
 ![O seletor Na pausa e a Sensibilidade do silêncio, na seção Reação da aba Logo](img/na-pausa.png)
 
@@ -835,6 +836,34 @@ beats no build, outro vídeo no breakdown, o rastro subindo devagar até o clím
      (ex.: 148,64 numa música a 148) e a grade escorregava ao longo da faixa, com a logo pulsando
      fora do kick: se as linhas vão se afastando dos kicks, clique em **Analisar de novo**.
 
+### Criar um roteiro direto do Rekordbox
+
+Se o DJ usa o Rekordbox, a música já tem lá a grade conferida (BPM e o "1" do compasso), os cues
+e a análise de frases. O app aproveita tudo isso:
+
+1. No Rekordbox: **Arquivo → Exportar coleção em formato xml**.
+2. Na aba **Roteiro**, clique em **Rekordbox…** e escolha esse arquivo (até 200 MB).
+3. Busque por artista ou título, ou escolha uma playlist, e clique na faixa.
+
+O roteiro nasce com a **grade do Rekordbox**, inclusive a grade dinâmica, que vira o mapa de
+andamento. Os **hot cues** viram pontos de cena (A → pad 1 … H → pad 8), e os **memory cues** e
+loops viram pontos no pad 1. Na timeline, cada ponto mostra o nome do cue ("Hot A · Psy clean").
+Faixa sem grade no Rekordbox usa a análise do app.
+
+Se o Rekordbox **deste computador** analisou a faixa, a timeline mostra a **waveform de 3
+bandas** dele (grave azul, médio âmbar, agudo branco) e as **frases** (Intro, Up, Chorus, Down,
+Outro…) em faixas coloridas. **Pontos nas frases** cria um ponto de cena no começo de cada frase
+(Intro → cena 1, Up → 2, Chorus → 3, Down → 4), só onde ainda não há ponto.
+
+**Puxar do Rekordbox** (com o XML aberto de novo) volta a grade para a de lá e atualiza os pontos
+que vieram dos cues; os pontos que você criou ficam. O XML não fica guardado: para criar outro
+roteiro ou puxar de novo depois de reabrir o app, escolha o arquivo outra vez.
+
+![Roteiro vindo do Rekordbox: waveform de 3 bandas, frases e cues como pontos](img/rekordbox-roteiro.png)
+
+Detalhes, e o que ainda não foi testado com um Rekordbox de verdade, em
+[docs/REKORDBOX.md](REKORDBOX.md).
+
 ### Marcar os pontos
 
 ![Timeline com pontos](img/roteiro-timeline.png)
@@ -884,6 +913,17 @@ com o **GO**:
    em que a música chega naquele compasso.
 3. Daí em diante, o roteiro anda junto com o BPM ao vivo, mesmo com o pitch mexido.
 4. Errou o GO? **‹ ›** corrigem 1 beat e **« »** corrigem 1 compasso (teclas **, .** e **; '**).
+
+**O Rekordbox toca** (*Rekordbox · deck master*). Sem GO: o roteiro anda na posição do deck
+master do Rekordbox, com o pitch, os loops e os saltos do DJ. Precisa do **rkbx_link**, um
+programa à parte (e pago por versão do Rekordbox) que manda essa posição por OSC para o app.
+Como ligar está em [docs/REKORDBOX.md](REKORDBOX.md#3-ao-vivo-seguir-o-deck-master-do-rekordbox).
+
+1. Ligue o **OSC** (aba Saída) e aponte o rkbx_link para a porta dele.
+2. Escolha **Rekordbox** em *Quem toca a música*. A linha de baixo mostra a faixa que está no master.
+3. Clique em **▶ Seguir** (ou **G**). **⏸ Soltar** para de seguir.
+4. Quando o DJ troca a faixa do master, o app abre sozinho o roteiro dessa faixa e continua
+   seguindo. Se o deck para, o roteiro espera.
 
 ![Roteiro tocando](img/roteiro.gif)
 
@@ -1015,6 +1055,9 @@ valor inválido, que também aparecem no diário do Diagnóstico). Comando por O
 automação do Intelligent Show (é tratado como outro programa, não como a sua mão); PÂNICO e
 BLACKOUT por OSC têm a mesma prioridade de sempre.
 
+O mesmo servidor recebe o **rkbx_link** (faixa e posição do deck master do Rekordbox, endereços
+`/master/...`): é o que faz o roteiro seguir o Rekordbox (seção 16).
+
 ### Celular na mesma rede
 
 Dá para comandar o show pelo celular, sem instalar nada: na aba **Saída**, seção **Celular
@@ -1121,6 +1164,11 @@ modo de automação, clique no chip de estado).
 | Efeito "só no drop" não aparece com o grave tocando | A pílula **DROP** está apagada: baixe o **Limiar do grave** (aba Áudio). |
 | Pulso no **Sub** (ou Bass, Mid, Hats) parado no 0, com o kick piscando no analisador | O **Corte de ruído** está alto (aviso na aba Áudio): duplo clique nele volta ao padrão (0,003), e calibre de novo com a música parada. |
 | Roteiro no modo DJ escorregando | O BPM ao vivo não estava firme no GO. Espere firmar (ou dê TAP), e corrija com **‹ ›** / **« »**. |
+| **Rekordbox…** diz "não é uma coleção exportada do Rekordbox" | Exporte de novo pelo menu **Arquivo → Exportar coleção em formato xml** (não serve playlist em .txt/.m3u8). |
+| Ao clicar na faixa do Rekordbox: "Música não encontrada" | O arquivo mudou de lugar desde a exportação: no Rekordbox, ache o arquivo de novo (*Relocate*), exporte o XML outra vez e tente de novo. |
+| Roteiro do Rekordbox sem a waveform de 3 bandas e sem as frases | O Rekordbox **deste computador** precisa ter analisado a faixa (para as frases, com a análise de frases ligada). Sem isso, o roteiro usa a waveform do app. |
+| Roteiro no modo Rekordbox não anda | O OSC está ligado (aba Saída)? O rkbx_link está aberto, mandando para essa porta e com a versão do seu Rekordbox? Sem posição chegando, o roteiro espera. |
+| Roteiro no modo Rekordbox não troca de roteiro com a faixa | O roteiro precisa ter sido criado pelo botão **Rekordbox…**. O app acha o roteiro pelo título e artista; mudou o nome do roteiro? Abra o XML (assim ele acha pela coleção) ou volte ao nome "Artista - Título". |
 | Roteiro: pontos adiantados ou atrasados em relação à música | Alinhe a grade com **−5ms / +5ms**; se for um beat inteiro, **1º tempo − / +**. |
 | "A saída está em … Hz" ao tocar o roteiro | A saída de áudio mudou: escolha a saída de novo na aba Roteiro (a música é preparada de novo). |
 | Telão ficou preto e a bolinha do telão está vermelha | A placa de vídeo "sumiu" por um instante (driver, monitor trocado). O app recria o telão sozinho quando ela volta; se não voltar em alguns segundos, **F** duas vezes (fecha e reabre). |
