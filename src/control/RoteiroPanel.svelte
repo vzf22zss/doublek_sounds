@@ -1,7 +1,8 @@
 <script lang="ts">
   // Aba Roteiro: escolher/criar roteiro, grade (BPM, 1º tempo), quem toca, modo e o ponto selecionado.
   import { invoke } from '@tauri-apps/api/core';
-  import { rt, current, selectedCue, create, open, remove, load, replaceTrack, exportFile, importFile, addCue, deleteCue, setMode } from './roteiro.svelte';
+  import { rt, current, selectedCue, create, open, remove, load, replaceTrack, exportFile, importFile, addCue, deleteCue, setMode, rb, rbCollection, rbTrackOf, openRekordbox, createFromRekordbox, pullRekordbox } from './roteiro.svelte';
+  import { search } from '../lib/rekordbox';
   import { barLabel, bpmLabel, FX_NAMES, KIND_NAMES, KNOBS, newCue, nudgeGrid, type CueKind } from '../lib/roteiro';
   import { listVideos } from '../lib/assets';
 
@@ -13,6 +14,11 @@
   const r = $derived(current());
   const cue = $derived(selectedCue());
   const videos = $derived(listVideos());
+
+  // coleção do Rekordbox: busca por artista/título dentro da playlist escolhida (-1 = coleção inteira)
+  let q = $state(''), pl = $state(-1);
+  const found = $derived.by(() => { const c = rbCollection(); return c ? search(c, q, pl, 100) : []; });
+  const XML_TIP = 'No Rekordbox: Arquivo → Exportar coleção em formato xml. Escolha esse arquivo aqui: a música vem com a grade (BPM, 1º tempo) e os cues de lá';
 
   function setKind(k: CueKind) {
     const c = cue;
@@ -31,7 +37,33 @@
       {#each rt.list as x (x.id)}<option value={x.id}>{x.name}</option>{/each}
     </select>
     <label class="btn primary" title="Escolha a música (mp3, wav, flac, m4a…): ela é analisada e vira um roteiro novo">Nova música<input type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.aac,.ogg" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) create(f); }} /></label>
+    {#if rbCollection()}
+      <button class:on={rb.show} onclick={() => (rb.show = !rb.show)} title={`Coleção ${rb.file}`}>Rekordbox</button>
+    {:else}
+      <label class="btn" title={XML_TIP}>Rekordbox…<input type="file" accept=".xml,text/xml,application/xml" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) openRekordbox(f); }} /></label>
+    {/if}
   </div>
+
+  {#if rb.show && rbCollection()}
+    <div class="rbx">
+      <div class="row">
+        <input class="q" placeholder="Buscar (artista, título)" bind:value={q} />
+        <select bind:value={pl} title="Playlist do Rekordbox">
+          <option value={-1}>Coleção inteira ({rbCollection()!.tracks.length})</option>
+          {#each rbCollection()!.playlists as p, i}<option value={i}>{p.name} ({p.ids.length})</option>{/each}
+        </select>
+      </div>
+      <ul>
+        {#each found as t}
+          <li><button onclick={() => createFromRekordbox(t)} disabled={!!rt.busy} title={t.location}>
+            <span>{t.artist ? `${t.artist} - ` : ''}{t.name}</span>
+            <small>{t.tempo.length ? `${t.bpm.toFixed(2)} BPM` : 'sem grade'}{t.key ? ` · ${t.key}` : ''}{t.marks.length ? ` · ${t.marks.length} cues` : ''}</small>
+          </button></li>
+        {:else}<li class="keys">Nada encontrado.</li>{/each}
+      </ul>
+      <label class="btn" title={XML_TIP}>Outro XML<input type="file" accept=".xml,text/xml,application/xml" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) openRekordbox(f); }} /></label>
+    </div>
+  {/if}
 
   {#if r}
     <input class="name" bind:value={r.name} maxlength="40" title="Nome do roteiro" />
@@ -51,6 +83,7 @@
         <button onclick={() => nudgeGrid(r, 0.005)}>+5ms</button>
       </div>
       <button onclick={() => { r.bpm = 0; load(r); }} title="Refaz a análise do BPM com a faixa de andamento da aba Áudio">Analisar de novo</button>
+      {#if r.rb}<button onclick={pullRekordbox} disabled={!rbTrackOf(r)} title={rbTrackOf(r) ? 'Volta a grade para a do Rekordbox e atualiza os pontos que vieram dos cues dele (os seus ficam)' : 'Abra a coleção do Rekordbox (botão Rekordbox…) que tem esta música'}>Puxar do Rekordbox</button>{/if}
     </div>
     {#if r.tempo}<p class="keys" title="A análise achou trechos com andamentos diferentes; a timeline e o app seguem cada um">Andamento muda na música: {bpmLabel(r)} ({r.tempo.length} trechos)</p>{/if}
 
@@ -180,5 +213,12 @@
   .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #fff); font-weight: 600; }
   .btn input { display: none; }
   .del { color: var(--clip); }
+  .rbx { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.03); }
+  .rbx .q { flex: 1; min-width: 0; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 4px 6px; }
+  .rbx select { max-width: 45%; }
+  .rbx ul { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
+  .rbx li button { width: 100%; text-align: left; display: flex; flex-direction: column; padding: 4px 6px; font-size: 12px; background: none; border: 0; border-radius: 6px; }
+  .rbx li button:hover:not(:disabled) { background: rgba(255,255,255,.06); }
+  .rbx li small { color: var(--muted); font-size: 10px; }
   input[type='number'] { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 2px 4px; }
 </style>

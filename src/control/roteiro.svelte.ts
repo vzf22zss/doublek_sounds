@@ -8,6 +8,7 @@ import { lookOf, type Look, type Visual } from '../lib/settings';
 import type { Frame } from '../lib/types';
 import { beatAt, bpmLabel, due, jumped, loadRoteiros, newCue, rampAt, sanitizeRoteiro, stateAt, timeAt, uid, type Cue, type CueKind, type Roteiro, type Tempo } from '../lib/roteiro';
 import type { ShowCommand } from '../lib/commands';
+import { cuesOf, gridOf, mergeRbCues, parseCollection, roteiroOf, type RbCollection, type RbTrack } from '../lib/rekordbox';
 import { clear as clearFx, EMPTY, startBurst, startRamp, step as stepFx, type FxKind, type Running, type Values } from '../lib/roteiro-fx';
 
 export type TrackInfo = { duration: number; bpm: number; anchor: number; tempo: Tempo[]; peaks: number[]; lows: number[] };
@@ -57,7 +58,7 @@ export async function load(r: Roteiro) {
       // andamento que muda no arquivo: o mapa inteiro (o 1º trecho é o bpm/anchor acima)
       if (info.tempo.length > 1) r.tempo = info.tempo;
     }
-    ctx.status(r.bpm ? `${r.trackName}: ${bpmLabel(r)}` : 'Não achei o BPM: confira a faixa de andamento (aba Áudio) e analise de novo, ou digite o BPM.');
+    ctx.status(r.bpm ? `${r.trackName}: ${bpmLabel(r)}${r.rb ? ' (Rekordbox)' : ''}` : 'Não achei o BPM: confira a faixa de andamento (aba Áudio) e analise de novo, ou digite o BPM.');
   } catch (e) {
     rt.info = null;
     rt.loaded = '';
@@ -93,11 +94,65 @@ export async function replaceTrack(file: File) {
   try {
     Object.assign(r, { track: await upload(file), trackName: file.name, bpm: 0, anchor: 0 });
     delete r.tempo;
+    delete r.rb; // outra música: a grade do Rekordbox não vale mais
     await load(r);
   } catch (e) {
     rt.busy = '';
     ctx.status('Não consegui guardar a música: ' + e);
   }
+}
+
+// ---------- Rekordbox (coleção exportada em XML) ----------
+export const rb = $state({ file: '', show: false });
+// $state.raw: a coleção pode ter dezenas de milhares de faixas; nada nela muda depois de lida
+let coll = $state.raw<RbCollection | null>(null);
+export const rbCollection = () => coll;
+
+export async function openRekordbox(f: File) {
+  try {
+    const bad = checkFile('xml', f);
+    if (bad) throw new Error(bad);
+    rt.busy = 'Lendo a coleção do Rekordbox…';
+    const c = parseCollection(await f.text());
+    coll = c;
+    Object.assign(rb, { file: f.name, show: true });
+    ctx.status(`Rekordbox: ${c.tracks.length} faixas, ${c.playlists.length} playlists`);
+  } catch (e) {
+    ctx.status('Não consegui ler a coleção do Rekordbox: ' + (e as Error).message);
+  } finally {
+    rt.busy = '';
+  }
+}
+
+export const rbTrackOf = (r: { rb?: string } | null) => (r?.rb && coll?.tracks.find((t) => t.location === r.rb)) || null;
+
+/** Roteiro novo com a música, a grade e os cues da faixa do Rekordbox (a música é copiada para o app). */
+export async function createFromRekordbox(t: RbTrack) {
+  try {
+    rt.busy = 'Copiando a música do Rekordbox…';
+    const r = roteiroOf(t, await invoke<string>('add_track_path', { path: t.location }));
+    r.cues = cuesOf(t, r);
+    rt.list.push(r);
+    rb.show = false;
+    await open(r.id);
+    if (!gridOf(t)) ctx.status('Esta faixa não tem grade no Rekordbox (analise lá) — usei a análise do app.');
+  } catch (e) {
+    rt.busy = '';
+    ctx.status('Não consegui trazer a música do Rekordbox: ' + e);
+  }
+}
+
+/** Refaz a grade e os cues do roteiro atual a partir do Rekordbox; os pontos que o DJ criou ficam. */
+export function pullRekordbox() {
+  const r = current(), t = rbTrackOf(r);
+  if (!r || !t) return ctx.status('Abra a coleção do Rekordbox que tem esta música.');
+  const g = gridOf(t);
+  if (g) {
+    Object.assign(r, { bpm: g.bpm, anchor: g.anchor, barShift: g.barShift });
+    if (g.tempo) r.tempo = g.tempo; else delete r.tempo;
+  }
+  r.cues = mergeRbCues(r.cues, cuesOf(t, r));
+  ctx.status(g ? `Grade e cues do Rekordbox: ${bpmLabel(r)}` : 'Esta faixa não tem grade no Rekordbox.');
 }
 
 export async function open(id: string) {

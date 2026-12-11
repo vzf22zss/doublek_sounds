@@ -15,6 +15,8 @@ export type Cue = {
   fx?: FxKind; beats?: number; div?: number;  // efeito pontual por N beats (strobe em 1/div)
   video?: string;                             // id do vídeo ('' = sem vídeo)
   key?: string; to?: number; ramp?: number;   // ajuste visual até `to` em `ramp` beats
+  label?: string;                             // nome mostrado na timeline (ex.: cue do Rekordbox)
+  src?: 'rb';                                 // veio do Rekordbox: re-importar troca só estes
 };
 
 /** Trecho do mapa de andamento (análise do arquivo): a partir de `t` s, o beat n cai em anchor + n·60/bpm. */
@@ -31,6 +33,7 @@ export type Roteiro = {
   barShift: number;  // 0..3: em qual beat começa o compasso
   goBeat: number;    // modo DJ: em que beat do roteiro o GO é apertado
   cues: Cue[];
+  rb?: string;       // faixa do Rekordbox (caminho do arquivo na coleção): grade e cues vieram dele
 };
 
 export const FX_NAMES: Record<FxKind, string> = { strobe: 'Strobe', flash: 'Flash', blackout: 'Blackout', logoOnly: 'Só logo' };
@@ -119,7 +122,8 @@ export function rampAt(c: Cue, from: number, beat: number) {
   return from + (to - from) * Math.max(0, (beat - c.beat) / r);
 }
 
-export function cueLabel(c: Cue, scenes: ({ name: string } | null)[], videos: { id: string; name: string }[]) {
+export function cueLabel(c: Cue, scenes: ({ name: string } | null)[], videos: { id: string; name: string }[]): string {
+  if (c.label) return `${c.label} · ${cueLabel({ ...c, label: undefined }, scenes, videos)}`; // "Hot A · Drop"
   if (c.kind === 'scene') return (c.bank !== undefined ? `B${c.bank + 1}·` : '') + (scenes[c.scene ?? 0]?.name ?? `Cena ${(c.scene ?? 0) + 1}`);
   if (c.kind === 'fx') return `${FX_NAMES[c.fx ?? 'strobe']} ${c.beats ?? 1}b`;
   if (c.kind === 'video') return c.video ? videos.find((v) => v.id === c.video)?.name ?? 'vídeo' : 'sem vídeo';
@@ -136,6 +140,7 @@ export function sanitizeRoteiro(x: any, keepIds = false): Roteiro | null {
   return {
     id: id(x.id), name: str(x.name, 'Roteiro'), track: str(x.track, ''), trackName: str(x.trackName, ''),
     bpm: num(x.bpm, 0), anchor: num(x.anchor, 0), barShift: num(x.barShift, 0) & 3, goBeat: num(x.goBeat, 0),
+    ...(typeof x.rb === 'string' && x.rb ? { rb: x.rb.slice(0, 260) } : {}),
     ...(validTempo(x.tempo) ? { tempo: x.tempo.map((s: Tempo) => ({ t: s.t, bpm: s.bpm, anchor: s.anchor })) } : {}),
     cues: x.cues
       .filter((c: any) => c && kinds.includes(c.kind) && Number.isFinite(c.beat))
@@ -145,6 +150,8 @@ export function sanitizeRoteiro(x: any, keepIds = false): Roteiro | null {
         ...(Number.isInteger(c.bank) && c.bank >= 0 && c.bank < MAX_BANKS ? { bank: c.bank } : {}),
         fx: fxs.includes(c.fx) ? c.fx : 'strobe', beats: num(c.beats, 4), div: num(c.div, 1),
         video: str(c.video, ''), key: str(c.key, 'trail'), to: num(c.to, 0), ramp: num(c.ramp, 0),
+        ...(typeof c.label === 'string' && c.label ? { label: c.label.slice(0, 40) } : {}),
+        ...(c.src === 'rb' ? { src: 'rb' as const } : {}),
       })),
   };
 }

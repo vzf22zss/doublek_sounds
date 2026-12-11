@@ -1,15 +1,16 @@
 // Limites de entrada (DK-005): o que o app aceita de arquivo do usuário, antes de tocar em disco ou IndexedDB.
 // Mensagens em português, prontas para a linha de status.
 
-export const LIMITS = { image: 25 << 20, video: 600 << 20, audio: 300 << 20, json: 2 << 20 } as const; // bytes
+export const LIMITS = { image: 25 << 20, video: 600 << 20, audio: 300 << 20, json: 2 << 20, xml: 200 << 20 } as const; // bytes (xml = coleção do Rekordbox: milhares de faixas com grade)
 export const EXT = {
   image: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'],
   video: ['mp4', 'webm', 'mov', 'm4v'],
   audio: ['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg'],
   json: ['json'],
+  xml: ['xml'],
 } as const;
 export type Kind = keyof typeof LIMITS;
-const MIME: Record<Kind, string[]> = { image: ['image/'], video: ['video/'], audio: ['audio/', 'video/mp4'], json: ['application/json', 'text/plain', 'text/json'] };
+const MIME: Record<Kind, string[]> = { image: ['image/'], video: ['video/'], audio: ['audio/', 'video/mp4'], json: ['application/json', 'text/plain', 'text/json'], xml: ['text/xml', 'application/xml'] };
 
 export const ext = (name: string) => (name.includes('.') ? name.split('.').pop()!.toLowerCase() : '');
 export const fmtMB = (b: number) => String(+(b / 1048576).toFixed(1)); // "2", "2.5", "300"

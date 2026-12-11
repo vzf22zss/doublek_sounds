@@ -22,5 +22,7 @@ assert.equal(checkFile('json', { name: 'preset.json', size: 100, type: 'applicat
 assert.equal(checkFile('json', { name: 'preset.json', size: 100, type: 'text/plain' }), null);
 assert.match(checkFile('json', { name: 'preset.json', size: LIMITS.json + 1 })!, /máximo 2 MB/);
 assert.match(checkFile('json', { name: 'preset.txt', size: 100 })!, /tipo não aceito/);
+assert.equal(checkFile('xml', { name: 'rekordbox.xml', size: 150 << 20, type: 'text/xml' }), null); // coleção grande do Rekordbox
+assert.match(checkFile('xml', { name: 'rekordbox.xml', size: LIMITS.xml + 1 })!, /máximo 200 MB/);
 
 console.log('limits: ok');
