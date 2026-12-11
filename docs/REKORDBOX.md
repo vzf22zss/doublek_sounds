@@ -1,0 +1,71 @@
+# Rekordbox
+
+O DoubleK lê do Rekordbox o que o DJ já conferiu lá: a música, a grade (BPM e 1º tempo do compasso), os cues, a waveform de 3 bandas e as frases (intro, subida, drop, breakdown, outro). Ao vivo, ele também pode seguir o deck master do Rekordbox.
+
+Tudo é só leitura: o app nunca escreve na biblioteca do Rekordbox.
+
+## 1. Trazer uma música com a grade e os cues
+
+1. No Rekordbox: **Arquivo → Exportar coleção em formato xml**. Salve o arquivo onde quiser.
+2. No DoubleK, aba **Roteiro → Rekordbox…** e escolha esse XML (até 200 MB).
+3. Busque por artista ou título, ou filtre por playlist, e clique na faixa.
+
+O app copia a música para a pasta dele, como no botão **Nova música**, e cria o roteiro com:
+
+- **a grade do Rekordbox**: BPM, 1º beat e em qual beat começa o compasso. Uma grade dinâmica vira o mapa de andamento do roteiro. A análise do app ainda roda para desenhar a waveform, mas não troca a grade;
+- **os cues como pontos de cena**: hot cue A–H vira um ponto no pad 1–8, e memory cue ou loop vira um ponto no pad 1. Cada ponto mostra o nome do cue ("Hot A · Psy clean"). Troque a cena ou o tipo do ponto à vontade.
+
+**Puxar do Rekordbox** (com o XML aberto) volta a grade para a do Rekordbox e atualiza os pontos que vieram dos cues. Os pontos que você criou ficam. Use depois de mexer nos cues lá, ou depois de clicar em *Analisar de novo* aqui.
+
+Faixa sem grade no Rekordbox (não analisada): o roteiro usa a análise do app.
+O XML não fica guardado: ao abrir o app de novo, escolha o arquivo outra vez (só para criar roteiros ou puxar de novo; os roteiros já criados não precisam dele).
+
+## 2. Waveform e frases na timeline
+
+Se o Rekordbox **deste computador** analisou a faixa, a timeline do roteiro mostra:
+
+- a **waveform de 3 bandas** do Rekordbox (grave azul, médio âmbar, agudo branco), no lugar da waveform do app;
+- as **frases** como faixas coloridas com o nome (Intro 1, Up 2, Chorus 1, Down, Outro…). Para isso, a análise de frases (*Phrase*) precisa estar ligada no Rekordbox.
+
+O botão **Pontos nas frases** cria um ponto de cena no começo de cada frase: Intro → cena 1, Up/Verse → 2, Chorus → 3, Down/Bridge → 4, Outro → 1. Ele só cria onde ainda não há ponto, então clicar de novo não duplica.
+
+O app procura a análise em `%APPDATA%\Pioneer\rekordbox\share\PIONEER\USBANLZ`. Ele acha a pasta da faixa pelo caminho da música gravado nela. Faixa analisada depois de abrir o app também é encontrada.
+
+### A logo também segue a waveform
+
+Com a faixa do Rekordbox **tocando pelo app**, a logo e os efeitos que seguem grave, médio ou agudo misturam o áudio com a waveform do Rekordbox naquele ponto. O ajuste fica na aba **Áudio → Peso da waveform do Rekordbox** (padrão 30 %).
+
+**O áudio real manda:** o peso vai no máximo até 50 %, e silêncio no som continua silêncio, mesmo que a waveform diga que há música. Na entrada ao vivo (DJ tocando nos decks), a mistura fica desligada.
+
+## 3. Ao vivo: seguir o deck master do Rekordbox
+
+O Rekordbox não tem um jeito oficial de contar a outro programa qual faixa está tocando nem em que ponto. Quem faz isso é o **[rkbx_link](https://github.com/grufkork/rkbx_link)**, um programa da comunidade que roda ao lado do Rekordbox e manda essas informações por OSC. O DoubleK só recebe as mensagens; o rkbx_link é instalado e licenciado à parte.
+
+Antes de contar com ele num show:
+
+- **Licença:** o rkbx_link pede uma licença para cada versão do Rekordbox. A licença de avaliação só cobre o Rekordbox 7.2.2. Confira no site dele se a sua versão está na lista.
+- **Atualização do Rekordbox:** depois de atualizar, o rkbx_link pode parar até ele lançar a versão nova. Não atualize o Rekordbox perto de um show.
+
+### Ligar
+
+1. No DoubleK, aba **Saída → OSC**: ligue o servidor e anote a porta (padrão 9000).
+2. No arquivo `config` do rkbx_link (fica ao lado do executável dele):
+   ```
+   osc.enabled true
+   osc.destination 127.0.0.1:9000
+   osc.msg.master/time true
+   ```
+   Ligue também o envio de título e artista da faixa (o nome exato da opção está no README do rkbx_link). Mantenha desligadas as mensagens de beat (`beat/subdiv`, `beat/trigger`): o DoubleK não usa, e o servidor OSC descarta o que passar de 200 mensagens por segundo.
+3. Na aba **Roteiro → Quem toca a música**, escolha **Rekordbox (deck master)**. A linha de baixo mostra a faixa que está no master.
+4. Clique **▶ Seguir** (ou G). O cursor do roteiro anda na posição do deck master, com o pitch, os loops e os saltos que o DJ fizer, sem precisar de GO.
+
+Quando o DJ troca a faixa do master, o DoubleK abre sozinho o roteiro dessa faixa e continua seguindo. Ele acha o roteiro pelo título e artista; com o XML aberto, pela própria faixa da coleção.
+Se o deck parar ou o rkbx_link fechar, o cursor espera onde está. Quando a posição volta a chegar, ele continua.
+
+Endereços usados (deck master): `/master/time` (f, segundos), `/master/track/title` e `/master/track/artist` (s). Também aceita a forma `/time/master`.
+
+## O que foi testado
+
+- Coleção XML, grade, cues, cópia da música e o modo ao vivo por OSC: testes automáticos (`src/lib/rekordbox.check.ts`) e smoke no exe real (`node scripts/e2e/smoke.mjs --only=rekordbox`), com um XML e mensagens OSC sintéticas no formato do Rekordbox e do rkbx_link.
+- Waveform e frases: testes em Rust (`cargo test rekordbox`) e smoke com arquivos ANLZ sintéticos montados pela [análise da Deep Symmetry](https://djl-analysis.deepsymmetry.org/rekordbox-export-analysis/anlz.html).
+- **NÃO VERIFICADO:** XML exportado por um Rekordbox de verdade, ANLZ gravados pelo Rekordbox 6/7 (a máscara das frases foi implementada pela documentação), o rkbx_link de verdade e a waveform do Rekordbox medida com a faixa de calibração. Para fechar, o mantenedor precisa mandar o XML e a pasta `USBANLZ` de 2–3 faixas, e rodar o rkbx_link uma vez com o Rekordbox tocando.

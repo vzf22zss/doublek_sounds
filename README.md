@@ -77,6 +77,7 @@ sozinho, nunca com o telão aberto). Passo a passo: [Guia completo §2](docs/TUT
   navegador do celular, sem instalar nada; desligado por padrão e pareado por código
   ([docs/REMOTO.md](docs/REMOTO.md)).
 - **OSC:** controle tudo pelo TouchOSC, Pd ou Max ([docs/OSC.md](docs/OSC.md)).
+- **Rekordbox:** crie o roteiro direto da coleção, com a grade, os cues, a waveform e as frases de lá, e siga o deck master ao vivo ([docs/REKORDBOX.md](docs/REKORDBOX.md)).
 - **Spout:** manda o telão direto para o Resolume, TouchDesigner ou OBS, sem placa de captura.
 - **Gravar o telão** (sem som): 16:9 no tamanho do telão, 1080p ou 720p, ou vertical 9:16 em
   1080×1920 para Reels/TikTok, com zoom e posição ajustáveis gravando.
