@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.3.17] - 2026-12-11
+
 ### Adicionado
 
 - **Rekordbox** ([docs/REKORDBOX.md](docs/REKORDBOX.md)):
@@ -305,7 +307,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - Crossfade de cena, barra do topo em 1280px e selo MIDI nos pads.
 
-[Não lançado]: https://github.com/vzf22zss/doublek_sounds/compare/a8697e7...main
+[Não lançado]: https://github.com/vzf22zss/doublek_sounds/compare/HASH0317...main
+[0.3.17]: https://github.com/vzf22zss/doublek_sounds/compare/a8697e7...HASH0317
 [0.3.16]: https://github.com/vzf22zss/doublek_sounds/compare/7d0fb47...a8697e7
 [0.3.15]: https://github.com/vzf22zss/doublek_sounds/compare/52ef718...7d0fb47
 [0.3.14]: https://github.com/vzf22zss/doublek_sounds/compare/dc01dd8...52ef718
