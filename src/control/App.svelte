@@ -50,7 +50,7 @@
     'Hi-tech': [175, 220],
     Auto: [80, 220],
   };
-  const DEFAULTS = { device: '', channel: 0, gain: 1, gate: 0.003, sens: 1.4, range: 'Psy', lock: false, needClick: true, monitor: 1, dropThr: 0.35, oscOn: false, oscPort: 9000, oscLan: false, remoteOn: false, remotePort: 8008, remoteLan: false, spoutName: 'DoubleK Visuals', recSize: 'NATIVO' as Size };
+  const DEFAULTS = { device: '', channel: 0, gain: 1, gate: 0.003, sens: 1.4, range: 'Psy', lock: false, needClick: true, monitor: 1, dropThr: 0.35, oscOn: false, oscPort: 9000, oscLan: false, remoteOn: false, remotePort: 8008, remoteLan: false, musicDir: '', spoutName: 'DoubleK Visuals', recSize: 'NATIVO' as Size };
   const TABS = ['Áudio', 'Logo', 'Fundo', 'Efeitos', 'Saída', 'Roteiro'] as const;
 
   const load = () => storeLoad('doublek.settings', (r) => shaped(r, DEFAULTS), () => ({ ...DEFAULTS }));
@@ -248,7 +248,14 @@
   };
   invoke('subscribe', { onMsg: ch });
 
-  const listen = () => invoke('start_input', { device: s.device || null, channel: +s.channel });
+  /** "Entrada" que não é microfone: segue o deck master do Rekordbox pelo rkbx_link (waveform do Rekordbox ou o
+   * próprio arquivo da música, em silêncio). Precisa do OSC ligado no localhost. */
+  const RB = '@rekordbox';
+  const listen = async () => {
+    if (s.device !== RB) return invoke('start_input', { device: s.device || null, channel: +s.channel });
+    if (!osc.running) await oscToggle(true);
+    return invoke('start_rekordbox', { folders: s.musicDir.split(';') });
+  };
   const beat = (cmd: unknown) => invoke('beat', { cmd });
 
   // ---------- comandos (DK-042 / ADR 0003) ----------
@@ -597,7 +604,7 @@
 
   invoke<string[]>('list_inputs').then((d) => {
     devices = d;
-    if (s.device && d.includes(s.device)) listen();
+    if (s.device === RB || (s.device && d.includes(s.device))) listen();
   });
   invoke<typeof monitors>('list_monitors').then((m) => {
     monitors = m;
@@ -834,6 +841,7 @@
     <div class="group">
       <select bind:value={s.device} title="Entrada de áudio">
         <option value="">Entrada padrão do Windows</option>
+        <option value={RB}>Rekordbox ao vivo (sem microfone)</option>
         {#each devices as d}<option value={d}>{d}</option>{/each}
       </select>
       <select bind:value={s.channel} title="Canal">
@@ -930,6 +938,12 @@
 
     <div class="tabBody">
       {#if tab === 'Áudio'}
+        {#if s.device === RB}
+          <h2>Rekordbox ao vivo</h2>
+          <p class="keys">O DoubleK segue o deck master pelo rkbx_link (OSC na porta {s.oscPort}), sem microfone: lê a waveform que o Rekordbox analisou e, se achar o arquivo da música, analisa o próprio arquivo em silêncio. Abra o DoubleK antes do rkbx_link.</p>
+          <label class="field">Pastas das músicas <input bind:value={s.musicDir} placeholder="Música, Downloads, Área de Trabalho, Documentos" onchange={listen} /></label>
+          <p class="keys">Opcional. Várias pastas: separe com ;. Vazio = as pastas comuns do Windows.</p>
+        {/if}
         <h2>Entrada</h2>
         <Slider label="Ganho" bind:value={s.gain} min={0.25} max={40} step={0.25} def={1} fmt={(v) => v.toFixed(2) + '×'} />
         <Slider label="Corte de ruído" bind:value={s.gate} min={0} max={0.2} step={0.001} def={0.003} fmt={(v) => v.toFixed(3)} />

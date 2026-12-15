@@ -188,8 +188,11 @@ export function rbOsc(addr: string, args: OscArg[]): boolean {
 async function followLive() {
   const r = matchLive(rt.list, live.title, live.artist, coll);
   if (!r) {
+    // só avisa se havia roteiro rodando: senão o status do motor (fonte do som: waveform ou arquivo) fica visível
+    const was = rt.running;
     pause();
-    return ctx.status(`Rekordbox: ${rt.rbLive} (sem roteiro: a logo segue o BPM do Rekordbox e reage ao som)`);
+    if (was) ctx.status(`Rekordbox: ${rt.rbLive} (sem roteiro: a logo segue o BPM do Rekordbox e reage ao som)`);
+    return;
   }
   if (r.id === rt.cur) return;
   const was = rt.running;

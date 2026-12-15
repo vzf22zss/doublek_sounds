@@ -578,7 +578,7 @@ async function session(current, M) {
     const feed2 = setInterval(() => sendOsc('/master/time', 'f', (pos += 0.03)), 30);
     try {
       const rbClock = await until(async () => { const t = await c.evaluate(() => `${document.querySelector('.tempo .bpm')?.textContent} ${document.querySelector('.tempo .tstate span')?.textContent}`); return /^150\.0 BPM · REKORDBOX$/.test(t) ? t : null; }, 8000, 100);
-      R.ok('rekordbox', 'sem roteiro: BPM 150 do deck master no cabeçalho (BPM · REKORDBOX)', !!rbClock, rbClock || await c.evaluate(() => document.querySelector('.tempo')?.textContent));
+      R.ok('rekordbox', 'sem roteiro: BPM 150 do deck master no cabeçalho (BPM · REKORDBOX)', !!rbClock, rbClock || `${await c.evaluate(() => document.querySelector('.tempo')?.textContent)} · status: ${await status()}`);
     } finally { clearInterval(feed2); }
     const back = await until(async () => !/REKORDBOX/.test(await c.evaluate(() => document.querySelector('.tempo .tstate span')?.textContent ?? '')), 3000, 100);
     R.ok('rekordbox', 'deck parado → o áudio volta a mandar no BPM', !!back);
@@ -593,6 +593,30 @@ async function session(current, M) {
     const diagLog = await until(() => c.evaluate(async () => window.__diag ? JSON.parse(await window.__diag.text()).log.map((e) => e.msg) : null), 5000);
     const noise = (diagLog ?? []).filter((m) => /^OSC: /.test(m));
     R.ok('rekordbox', 'BPM, álbum e outros decks do rkbx_link chegam e não viram aviso "OSC: …" no diário', recv > 10 && !!diagLog && !noise.length, `recebidas ${recv}; ${diagLog ? noise.join(' | ') || 'diário limpo' : 'sem diagnóstico'}`);
+    // ao vivo sem microfone: a "entrada" Rekordbox segue o master pela waveform do ANLZ (achado só pelo nome do
+    // arquivo, como o rkbx_link manda); pasta das músicas vazia = sem o arquivo, só a waveform
+    const vazio = path.join(OUT, 'sem-musicas'); fs.mkdirSync(vazio, { recursive: true });
+    await c.evaluate(() => { const sel = document.querySelector('select[title="Entrada de áudio"]'); sel.value = '@rekordbox'; sel.dispatchEvent(new Event('change')); });
+    await tab('Áudio');
+    const field = await c.evaluate((v) => { const el = [...document.querySelectorAll('label.field')].find((l) => /Pastas das músicas/.test(l.textContent))?.querySelector('input'); if (!el) return false; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return true; }, vazio);
+    R.ok('rekordbox', 'entrada "Rekordbox ao vivo" com o campo Pastas das músicas', field);
+    await tab('Roteiro');
+    // o rkbx_link manda, na troca de faixa: título, artista e o BPM (atual = original sem pitch)
+    await sendOsc('/master/track/artist', 's', '');
+    await sendOsc('/master/track/title', 's', 'clique 145');
+    await sendOsc('/master/bpm/original', 'f', 145);
+    await sendOsc('/master/bpm/current', 'f', 145);
+    let t = 5;
+    const feed3 = setInterval(() => sendOsc('/master/time', 'f', (t += 0.03)), 30);
+    try {
+      const seen = new Set();
+      const wv = await until(async () => { const st = await status(); seen.add(st); return /Rekordbox: clique 145 · waveform do Rekordbox/.test(st); }, 10000, 50);
+      R.ok('rekordbox', 'sem microfone: acha a waveform do Rekordbox pelo nome da faixa', !!wv, [...seen].join(' | '));
+      const live = await until(async () => { const t = await c.evaluate(() => `${document.querySelector('.tempo .bpm')?.textContent} ${document.querySelector('.tempo .tstate span')?.textContent} ${document.querySelector('.dropPill')?.classList.contains('on')}`); return /^145\.0 BPM · REKORDBOX true$/.test(t) ? t : null; }, 8000, 100);
+      R.ok('rekordbox', 'sem microfone: BPM 145 da grade do Rekordbox e DROP aceso pelo grave da waveform', !!live, live || await c.evaluate(() => document.querySelector('.tempo')?.textContent));
+    } finally { clearInterval(feed3); }
+    const paused = await until(async () => !/REKORDBOX/.test(await c.evaluate(() => document.querySelector('.tempo .tstate span')?.textContent ?? '')), 3000, 100);
+    R.ok('rekordbox', 'sem microfone: deck parado → sai do relógio do Rekordbox', !!paused);
     u.close();
     await tab('Saída'); await click('Desligar OSC'); await wait(300); await tab('Roteiro');
     const all = await c.evaluate(() => JSON.parse(localStorage.getItem('doublek.roteiros')).data.map((r) => r.track));

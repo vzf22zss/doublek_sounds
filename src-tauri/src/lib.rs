@@ -5,6 +5,7 @@ pub mod diary;
 pub mod links;
 pub mod midi;
 pub mod osc;
+pub mod rblive;
 pub mod rec;
 pub mod rekordbox;
 pub mod remote;

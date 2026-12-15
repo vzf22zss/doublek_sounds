@@ -263,6 +263,17 @@ fn start_input(engine: State<Engine>, device: Option<String>, channel: usize) {
     std::thread::spawn(move || audio::run(device, channel, params, clock, live, diary, rx, stop, emit));
 }
 
+/// Rekordbox ao vivo sem microfone: no lugar da entrada, segue a faixa do deck master (rkbx_link pelo OSC) pelo
+/// arquivo nas pastas das músicas ou pela waveform do Rekordbox. `folders` vazio = Música, Downloads, Área de
+/// Trabalho e Documentos.
+#[tauri::command]
+fn start_rekordbox(engine: State<Engine>, folders: Vec<String>) {
+    let (stop, rx) = engine.restart();
+    let (params, emit, live) = (engine.params.clone(), engine.broadcast(), engine.live.clone());
+    let folders = folders.iter().map(|f| f.trim()).filter(|f| !f.is_empty()).map(PathBuf::from).collect();
+    std::thread::spawn(move || doublek_lib::rblive::follow(live, folders, params, rx, stop, emit));
+}
+
 /// Diário de análise (DK-144): grava os números da análise da entrada ao vivo, sem áudio, em
 /// `<app_data>/analysis/<data>T<hora>Z.jsonl`. Reiniciar abre um arquivo novo.
 #[tauri::command]
@@ -608,6 +619,7 @@ fn main() {
             list_inputs,
             subscribe,
             start_input,
+            start_rekordbox,
             add_track,
             add_track_path,
             rekordbox_anlz,
