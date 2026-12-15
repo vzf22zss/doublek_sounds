@@ -23,6 +23,7 @@ pub const QUIET: f64 = 2.0; // sem pulso por isso, o áudio volta a mandar no re
 pub struct ExtClock {
     pub period: f64,              // s por beat
     pub beat: Option<(f64, i64)>, // instante de um beat e o índice dele (só depois de Start)
+    pub src: &'static str,        // quem manda: "midi" ou "rekordbox" (vai para o Frame.clock)
 }
 
 impl ExtClock {
@@ -149,7 +150,7 @@ impl MidiClock {
             let k = li.div_euclid(PPQN);
             (a + tp * (k * PPQN) as f64, k)
         });
-        Some(ExtClock { period: tp * PPQN as f64, beat })
+        Some(ExtClock { period: tp * PPQN as f64, beat, src: "midi" })
     }
 }
 

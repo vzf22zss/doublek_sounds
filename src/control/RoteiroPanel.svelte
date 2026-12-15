@@ -178,6 +178,7 @@
       <button class="del" onclick={() => confirm(`Apagar o roteiro "${r.name}"?`) && remove(r.id)}>Apagar</button>
     </div>
   {:else}
+    {#if rt.rbLive}<p class="keys"><b>Rekordbox ao vivo</b> · No master: {rt.rbLive}. A logo já segue o BPM do Rekordbox e reage ao som; não precisa subir a música. Roteiro só se quiser pontos de cena nesta faixa.</p>{/if}
     <p class="keys">Suba uma música para criar um roteiro: o app acha o BPM e mostra a música na timeline, onde você marca os pontos (trocar cena, strobe, vídeo, knob…).</p>
   {/if}
   <p class="keys">G = tocar/GO · Shift+G = parar · , . = ±1 beat · ; ' = ±1 compasso</p>

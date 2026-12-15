@@ -5,6 +5,8 @@
 //! `%APPDATA%\Pioneer\rekordbox\share\PIONEER\USBANLZ\<xxx>\<uuid>\`; a pasta de cada música é achada pelo `PPTH`
 //! (caminho do áudio) do `.DAT`.
 
+use crate::midi::ExtClock;
+use crate::osc::OscMsg;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -226,9 +228,138 @@ pub fn for_track(root: &Path, audio: &str) -> Result<Option<Anlz>, String> {
     }
 }
 
+// ---------- ao vivo: o relógio do deck master pelo rkbx_link (OSC) ----------
+
+/// Sem a posição do master andar por isso (deck parado, rkbx_link fechado), o áudio volta a mandar no beat.
+pub const LIVE_QUIET: f64 = 0.5;
+
+/// Relógio do deck master pelo que o rkbx_link manda por OSC: andamento de `/master/bpm/current` e, se o config
+/// dele tiver `osc.msg.master/beat/subdiv 4`, fase e compasso de `/master/beat/subdiv/4` (0–1 a cada 4 beats).
+/// Vale enquanto a posição anda; sem a fase, os kicks do áudio acertam a fase (como o MIDI Clock sem Start).
+/// Não precisa da música no app nem de roteiro. O rkbx_link só manda o BPM quando ele muda: sem ter recebido
+/// nenhum, o áudio continua mandando.
+#[derive(Default)]
+pub struct LiveClock {
+    bpm: f64,
+    moved: Option<f64>,      // último instante em que chegou posição (o rkbx_link só manda quando ela muda)
+    bar: Option<(f64, f64)>, // último subdiv/4: instante e valor
+    bars: i64,               // voltas do subdiv/4, para o índice do beat seguir contínuo
+}
+
+fn num(m: &OscMsg) -> Option<f64> {
+    m.args.first().filter(|a| a.t == "f" || a.t == "i").and_then(|a| a.v.as_f64()).filter(|x| x.is_finite())
+}
+
+/// Endereços do rkbx_link (README dele, "All OSC messages"): `/[deck]/(time|bpm|beat|track|phrase)/...` com
+/// `[deck]` = master ou o número do deck, e as formas `/time/[deck]` e `/phrase/[deck]/...`.
+fn is_rkbx(addr: &str) -> bool {
+    let mut p = addr.split('/').skip(1);
+    let (Some(a), Some(b)) = (p.next(), p.next()) else { return false };
+    let deck = |s: &str| s == "master" || (s.len() == 1 && s.as_bytes()[0].is_ascii_digit());
+    (deck(a) && matches!(b, "time" | "bpm" | "beat" | "track" | "phrase")) || (matches!(a, "time" | "phrase") && deck(b))
+}
+
+impl LiveClock {
+    /// Mensagem OSC no instante `t` (`midi::now`). `true` = a UI precisa dela: a posição e a faixa do master (o
+    /// roteiro segue a posição; o nome abre o roteiro da faixa). O resto do rkbx_link (BPM, beat, frases, outros
+    /// decks, álbum) para aqui, para não virar aviso "OSC: endereço fora do protocolo" no diário; o que não é dele
+    /// segue para a UI.
+    pub fn osc(&mut self, t: f64, m: &OscMsg) -> bool {
+        match m.addr.as_str() {
+            "/master/time" | "/time/master" => {
+                if num(m).is_some_and(|x| x >= 0.0) {
+                    self.moved = Some(t);
+                }
+                true
+            }
+            "/master/track/title" | "/master/track/artist" => true,
+            "/master/bpm/current" => {
+                if let Some(b) = num(m).filter(|b| (20.0..=400.0).contains(b)) {
+                    self.bpm = b;
+                }
+                false
+            }
+            "/master/beat/subdiv/4" => {
+                if let Some(v) = num(m).filter(|v| (0.0..=1.0).contains(v)) {
+                    if self.bar.is_some_and(|(_, p)| v < p - 0.5) {
+                        self.bars += 1;
+                    }
+                    self.bar = Some((t, v));
+                    self.moved = Some(t);
+                }
+                false
+            }
+            a => !is_rkbx(a),
+        }
+    }
+
+    /// `None` = o áudio manda: sem BPM ainda, ou a posição parou de andar há mais de `LIVE_QUIET`.
+    pub fn state(&self, t: f64) -> Option<ExtClock> {
+        let fresh = |at: f64| t - at <= LIVE_QUIET;
+        if self.bpm <= 0.0 || !self.moved.is_some_and(fresh) {
+            return None;
+        }
+        let period = 60.0 / self.bpm;
+        let beat = self.bar.filter(|&(at, _)| fresh(at)).map(|(at, v)| {
+            let pos = (v * 4.0).min(4.0 - 1e-9);
+            let k = pos.floor();
+            (at - (pos - k) * period, self.bars * 4 + k as i64)
+        });
+        Some(ExtClock { period, beat, src: "rekordbox" })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::osc::Arg;
+    use serde_json::json;
+
+    fn msg(addr: &str, t: &'static str, v: serde_json::Value) -> OscMsg {
+        OscMsg { addr: addr.into(), args: vec![Arg { t, v }] }
+    }
+
+    /// A UI recebe só posição e faixa do master (e o que não é do rkbx_link); o resto do rkbx_link para no relógio
+    /// (antes subia e virava aviso no diário).
+    #[test]
+    fn rkbx_so_o_que_a_ui_usa_sobe() {
+        let mut c = LiveClock::default();
+        for a in ["/master/time", "/time/master", "/master/track/title", "/master/track/artist", "/doublek/v1/tap", "/1/fader1", "/1/bpmx"] {
+            assert!(c.osc(0.0, &msg(a, "f", json!(1.0))), "{a} devia ir para a UI");
+        }
+        for a in [
+            "/master/bpm/current", "/master/bpm/original", "/master/track/album", "/master/beat/subdiv/4", "/master/beat/trigger/1",
+            "/0/bpm/current", "/1/track/title", "/1/track/album", "/3/time", "/time/1", "/phrase/master/current", "/master/phrase/next",
+        ] {
+            assert!(!c.osc(0.0, &msg(a, "f", json!(1.0))), "{a} é do rkbx_link e a UI não usa");
+        }
+    }
+
+    /// BPM do Rekordbox manda enquanto a posição anda; parou (deck em pausa) → o áudio volta. Com o subdiv/4, a fase
+    /// e o compasso também são os do Rekordbox, e o índice do beat segue contínuo na volta do compasso.
+    #[test]
+    fn relogio_do_master() {
+        let mut c = LiveClock::default();
+        c.osc(10.0, &msg("/master/time", "f", json!(73.0)));
+        assert_eq!(c.state(10.0), None, "sem BPM recebido o áudio manda");
+        c.osc(10.0, &msg("/master/bpm/current", "f", json!(120.0)));
+        assert_eq!(c.state(10.1), Some(ExtClock { period: 0.5, beat: None, src: "rekordbox" }));
+        assert_eq!(c.state(10.6), None, "posição parada há 0,6 s: deck em pausa");
+        c.osc(10.0, &msg("/master/bpm/current", "f", json!(0.0)));
+        c.osc(11.0, &msg("/master/time", "f", json!(74.0)));
+        assert_eq!(c.state(11.0).map(|e| e.period), Some(0.5), "BPM 0 não troca o andamento");
+
+        c.osc(12.0, &msg("/master/beat/subdiv/4", "f", json!(0.3))); // 1,2 beat no compasso
+        let e = c.state(12.0).unwrap();
+        let (a, k) = e.beat.unwrap();
+        assert!((a - 11.9).abs() < 1e-9 && k == 1, "{a} {k}");
+        c.osc(12.4, &msg("/master/beat/subdiv/4", "f", json!(0.98)));
+        c.osc(12.45, &msg("/master/beat/subdiv/4", "f", json!(0.02))); // volta do compasso
+        let (a, k) = c.state(12.45).unwrap().beat.unwrap();
+        assert!((a - (12.45 - 0.08 * 0.5)).abs() < 1e-9 && k == 4, "{a} {k}");
+        c.osc(12.45, &msg("/master/beat/subdiv/4", "s", json!("x")));
+        assert!(c.state(13.0).is_none(), "subdiv parado também para o relógio");
+    }
 
     fn tag(code: &[u8; 4], hdr: usize, body: &[u8]) -> Vec<u8> {
         let mut t = code.to_vec();

@@ -4,6 +4,7 @@
 use crate::analysis::{Analyzer, BeatCmd, Frame, Params, HOP};
 use crate::diary::Diary;
 use crate::midi::{self, MidiClock};
+use crate::rekordbox::LiveClock;
 use crate::track::Track;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, Sample, SizedSample};
@@ -190,11 +191,14 @@ where
 /// Roda até `stop`. Se a interface for desplugada, tenta reabrir a cada 1 s.
 /// `channel`: 0 = soma dos canais, 1..n = só aquele canal.
 /// `clock`: MIDI Clock; enquanto chegar pulso, ele manda no andamento (e na fase, depois de Start).
+/// `live`: deck master do Rekordbox (rkbx_link); manda quando não há MIDI Clock e o master está tocando.
+#[allow(clippy::too_many_arguments)]
 pub fn run(
     device: Option<String>,
     channel: usize,
     params: Arc<Mutex<Params>>,
     clock: Arc<Mutex<MidiClock>>,
+    live: Arc<Mutex<LiveClock>>,
     diary: Arc<Mutex<Option<Diary>>>,
     cmds: Receiver<BeatCmd>,
     stop: Arc<AtomicBool>,
@@ -224,7 +228,12 @@ pub fn run(
                     // entrada fica para o offset visual, como no resto)
                     let now = midi::now();
                     let hop_end = an.time() + HOP as f64 / sr as f64;
-                    an.ext = clock.lock().ok().and_then(|c| c.state(now)).map(|e| e.shifted(hop_end - now));
+                    an.ext = clock
+                        .lock()
+                        .ok()
+                        .and_then(|c| c.state(now))
+                        .or_else(|| live.lock().ok().and_then(|c| c.state(now)))
+                        .map(|e| e.shifted(hop_end - now));
                     let k = an.process(&buf, &p);
                     if let Some(k) = k {
                         kick = kick.max(k);

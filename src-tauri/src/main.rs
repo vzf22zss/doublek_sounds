@@ -17,6 +17,7 @@ struct Engine {
     subs: Subs, // uma assinatura por janela (controle, saída)
     midi_devices: Arc<Mutex<Vec<String>>>,
     clock: Arc<Mutex<midi::MidiClock>>, // MIDI Clock (pulsos da thread MIDI, lido pela análise)
+    live: Arc<Mutex<rekordbox::LiveClock>>, // deck master do Rekordbox (rkbx_link pelo OSC)
     spout: Mutex<Option<spout::Spout>>, // saída Spout (desligada por padrão)
     diary: Arc<Mutex<Option<diary::Diary>>>, // diário de análise (DK-144), desligado ao abrir
     track: Mutex<Option<Arc<track::Track>>>, // faixa do roteiro carregada (pronta para tocar)
@@ -258,7 +259,8 @@ fn subscribe(engine: State<Engine>, window: WebviewWindow, on_msg: Channel<audio
 fn start_input(engine: State<Engine>, device: Option<String>, channel: usize) {
     let (stop, rx) = engine.restart();
     let (params, emit, clock, diary) = (engine.params.clone(), engine.broadcast(), engine.clock.clone(), engine.diary.clone());
-    std::thread::spawn(move || audio::run(device, channel, params, clock, diary, rx, stop, emit));
+    let live = engine.live.clone();
+    std::thread::spawn(move || audio::run(device, channel, params, clock, live, diary, rx, stop, emit));
 }
 
 /// Diário de análise (DK-144): grava os números da análise da entrada ao vivo, sem áudio, em
@@ -403,9 +405,10 @@ struct OscStatus {
 }
 
 /// Liga o servidor OSC (um por vez). `bind` vazio = 127.0.0.1 (só esta máquina); 0.0.0.0 abre para a rede local.
-/// Cada mensagem vira o evento `osc` `{ addr, args }` na janela de controle. Devolve o endereço em uso.
+/// Cada mensagem vira o evento `osc` `{ addr, args }` na janela de controle, menos as do rkbx_link que só o relógio
+/// do beat usa (BPM, beat do master, outros decks). Devolve o endereço em uso.
 #[tauri::command]
-fn osc_start(app: AppHandle, bind: String, port: u16) -> Result<String, String> {
+fn osc_start(app: AppHandle, engine: State<Engine>, bind: String, port: u16) -> Result<String, String> {
     let mut cur = OSC.lock().unwrap();
     if let Some(s) = &*cur {
         return Err(format!("O OSC já está ligado em {}: desligue antes de trocar a porta", s.addr));
@@ -414,7 +417,12 @@ fn osc_start(app: AppHandle, bind: String, port: u16) -> Result<String, String> 
         return Err("Porta OSC de 1 a 65535".into());
     }
     let ip: std::net::IpAddr = if bind.trim().is_empty() { [127, 0, 0, 1].into() } else { bind.trim().parse().map_err(|_| format!("Endereço inválido: {bind}"))? };
-    let srv = doublek_lib::osc::serve((ip, port).into(), move |m| { let _ = app.emit_to("control", "osc", m); })?;
+    let live = engine.live.clone();
+    let srv = doublek_lib::osc::serve((ip, port).into(), move |m| {
+        if live.lock().map_or(true, |mut c| c.osc(midi::now(), &m)) {
+            let _ = app.emit_to("control", "osc", m);
+        }
+    })?;
     let addr = srv.addr.to_string();
     *cur = Some(srv);
     Ok(addr)

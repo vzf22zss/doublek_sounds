@@ -72,7 +72,7 @@ pub struct Frame {
     pub contrast: f32,  // energia média dos últimos 4 compassos ÷ 4 anteriores (1 = estável; sem trava, blocos de 2 s)
     pub stability: f32, // 0..1: quanto o relógio do beat é confiável (jitter dos kicks × tempo desde a trava)
     pub kick_rate: f32, // kicks por compasso nos últimos 8 beats (0 no breakdown, ~4 no groove)
-    pub clock: &'static str, // quem manda no relógio do beat: "audio" | "midi" (DK-112)
+    pub clock: &'static str, // quem manda no relógio do beat: "audio" | "midi" (DK-112) | "rekordbox" (rkbx_link)
     pub off_range: f32, // kicks regulares fora da faixa de BPM escolhida: o BPM deles (0 = não); a UI sugere outra faixa
 }
 
@@ -562,7 +562,7 @@ impl Analyzer {
             self.trend.contrast,
             self.trend.stability,
             self.trend.kick_rate,
-            if self.ext.is_some() { "midi" } else { "audio" },
+            self.ext.map_or("audio", |e| e.src),
             std::array::from_fn(|i| (self.env[i] / self.env_peak[i]).min(1.0)),
         )
     }
@@ -603,7 +603,7 @@ impl Analyzer {
             contrast: self.trend.contrast,
             stability: self.trend.stability,
             kick_rate: self.trend.kick_rate,
-            clock: if self.ext.is_some() { "midi" } else { "audio" },
+            clock: self.ext.map_or("audio", |e| e.src),
             off_range: self.off_range,
         }
     }
@@ -1050,7 +1050,7 @@ mod tests {
         let (mut midi_ok, mut volta) = (true, None);
         for (i, c) in x.chunks_exact(HOP).enumerate() {
             let t = (i + 1) as f64 * HOP as f64 / 48000.0;
-            an.ext = (t < 10.0).then_some(ExtClock { period: 60.0 / 140.0, beat: None });
+            an.ext = (t < 10.0).then_some(ExtClock { period: 60.0 / 140.0, beat: None, src: "midi" });
             an.process(c, &p);
             let f = an.snapshot();
             if (1.0..10.0).contains(&t) {
@@ -1061,13 +1061,18 @@ mod tests {
             }
         }
         assert!(midi_ok, "com MIDI Clock o andamento tem de ser o dele");
+        // o relógio do Rekordbox (rkbx_link) entra pelo mesmo caminho e o Frame diz de quem é
+        let mut rb = Analyzer::new(48000.0);
+        rb.ext = Some(ExtClock { period: 60.0 / 140.0, beat: None, src: "rekordbox" });
+        x.chunks_exact(HOP).take(200).for_each(|c| { rb.process(c, &p); });
+        assert_eq!(rb.snapshot().clock, "rekordbox");
         let volta = volta.expect("o áudio não voltou a mandar");
         println!("áudio re-travou em 148 {volta:.2} s depois do MIDI Clock sumir");
         assert!(volta < 6.0, "demorou {volta:.2} s");
 
         // com Start a fase também é a do MIDI (beat 0 em 0,123 s), não a dos kicks do áudio
         let mut an = Analyzer::new(48000.0);
-        let e = ExtClock { period: 60.0 / 140.0, beat: Some((0.123, 0)) };
+        let e = ExtClock { period: 60.0 / 140.0, beat: Some((0.123, 0)), src: "midi" };
         for (i, c) in x.chunks_exact(HOP).enumerate().take(2000) {
             let t = (i + 1) as f64 * HOP as f64 / 48000.0;
             an.ext = Some(e);

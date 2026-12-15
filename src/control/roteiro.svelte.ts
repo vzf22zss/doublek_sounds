@@ -390,6 +390,7 @@ export const toggleSound = () => setMode(rt.mode === 'sound' ? rt.back : 'sound'
 /** App toca: toca do cursor. DJ toca: GO (o beat ao vivo mais próximo vira o `goBeat`). */
 export async function play() {
   const r = current();
+  if (!r && rt.source === 'rb') return ctx.status('Rekordbox sem roteiro: a logo já segue o BPM do deck master e reage ao som, não precisa de música aqui. Roteiro só para pontos de cena.');
   if (!r) return ctx.status('Crie ou escolha um roteiro primeiro.');
   if (!r.bpm) return ctx.status('Este roteiro ainda não tem BPM.');
   if (!rt.running) base = lookOf($state.snapshot(ctx.vs()) as Visual);

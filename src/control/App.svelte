@@ -851,7 +851,7 @@
     <div class="tempo">
       <div class="bpm" class:locked={frame?.locked}>{frame?.bpm ? frame.bpm.toFixed(1) : '---.-'}</div>
       <div class="tstate">
-        <span title={frame?.clock === 'midi' ? 'Andamento do MIDI Clock; volta para o áudio 2 s depois do último pulso' : undefined}>BPM · {frame?.clock === 'midi' ? 'MIDI CLK' : tempoState}</span>
+        <span title={frame?.clock === 'midi' ? 'Andamento do MIDI Clock; volta para o áudio 2 s depois do último pulso' : frame?.clock === 'rekordbox' ? 'Andamento do deck master do Rekordbox (rkbx_link); volta para o áudio quando o deck para' : undefined}>BPM · {frame?.clock === 'midi' ? 'MIDI CLK' : frame?.clock === 'rekordbox' ? 'REKORDBOX' : tempoState}</span>
         <div class="dots">
           {#each [0, 1, 2, 3] as i}
             <i class:on={frame?.bpm && beatNow.idx === i} style:opacity={frame?.bpm && beatNow.idx === i ? 1 - beatNow.phase * 0.7 : 1}></i>
