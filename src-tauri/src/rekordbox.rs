@@ -78,6 +78,29 @@ fn pqtz(tag: &[u8]) -> Result<Vec<f64>, String> {
     (0..n).map(|i| Ok(u32be(tag, 0x18 + i * 8 + 4)? as f64 / 1000.0)).collect()
 }
 
+/// PQTZ com o andamento de cada beat: `(instante s, BPM)`. Entrada de 8 bytes: nº no compasso (u16), BPM×100 (u16),
+/// instante em ms (u32).
+fn pqtz_tempo(tag: &[u8]) -> Result<Vec<(f64, f64)>, String> {
+    let n = u32be(tag, 0x14)? as usize;
+    (0..n).map(|i| Ok((u32be(tag, 0x18 + i * 8 + 4)? as f64 / 1000.0, u16be(tag, 0x18 + i * 8 + 2)? as f64 / 100.0))).collect()
+}
+
+/// PWV7 inteira, a 150 pontos/s: (grave, médio, agudo) de cada ponto.
+fn pwv7_full(tag: &[u8]) -> Result<Wave, String> {
+    let (w, n) = (u32be(tag, 0x0C)? as usize, u32be(tag, 0x10)? as usize);
+    if w != 3 {
+        return Err(format!("ANLZ: PWV7 com entradas de {w} bytes"));
+    }
+    let data = n.checked_mul(3).and_then(|l| tag.get(0x18..0x18 + l)).ok_or("ANLZ: PWV7 cortado")?;
+    let mut wv = Wave::default();
+    for e in data.as_chunks::<3>().0 {
+        wv.mid.push(e[0]);
+        wv.high.push(e[1]);
+        wv.low.push(e[2]);
+    }
+    Ok(wv)
+}
+
 /// PWV7: entradas de 3 bytes (médio, agudo, grave) a 150/s → máximo de cada bloco de 3 (= 20 ms).
 fn pwv7(tag: &[u8]) -> Result<Wave, String> {
     let (w, n) = (u32be(tag, 0x0C)? as usize, u32be(tag, 0x10)? as usize);
@@ -87,7 +110,7 @@ fn pwv7(tag: &[u8]) -> Result<Wave, String> {
     let data = n.checked_mul(3).and_then(|l| tag.get(0x18..0x18 + l)).ok_or("ANLZ: PWV7 cortado")?;
     let mut wv = Wave::default();
     for blk in data.chunks(9) {
-        let max = |k: usize| blk.chunks_exact(3).map(|e| e[k]).max().unwrap_or(0);
+        let max = |k: usize| blk.as_chunks::<3>().0.iter().map(|e| e[k]).max().unwrap_or(0);
         wv.mid.push(max(0));
         wv.high.push(max(1));
         wv.low.push(max(2));
@@ -191,22 +214,101 @@ fn norm(p: &str) -> String {
     p.replace('\\', "/").to_lowercase()
 }
 
-/// caminho do áudio → pasta da análise. Montado na 1ª busca e refeito se a faixa não estiver nele
-/// (análise nova no Rekordbox depois de abrir o app).
-static INDEX: Mutex<Option<(PathBuf, HashMap<String, PathBuf>)>> = Mutex::new(None);
+/// Nome comparável: sem espaço nas pontas, sem caixa.
+pub fn fold(s: &str) -> String {
+    s.trim().to_lowercase()
+}
 
-fn build_index(root: &Path) -> HashMap<String, PathBuf> {
-    let mut map = HashMap::new();
+/// Nome do arquivo sem pasta nem extensão, comparável (`C:\a\Mad Tribe - X.wav` → `mad tribe - x`).
+pub fn stem(path: &str) -> String {
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let base = match name.rsplit_once('.') {
+        Some((b, e)) if !b.is_empty() && (1..=4).contains(&e.len()) && e.chars().all(|c| c.is_ascii_alphanumeric()) => b,
+        _ => name,
+    };
+    fold(base)
+}
+
+/// Pasta da análise pelo caminho do áudio e pelo nome do arquivo. O Rekordbox 6 grava o PPTH como
+/// `?/<arquivo>` (sem a pasta), então o caminho completo quase nunca casa e o nome é o que acha a análise
+/// (é também o título que o rkbx_link manda nas faixas sem tag). Montado na 1ª busca e refeito se a faixa não
+/// estiver nele (análise nova no Rekordbox depois de abrir o app).
+#[derive(Default)]
+struct Index {
+    by_path: HashMap<String, PathBuf>,
+    by_name: HashMap<String, PathBuf>,
+}
+
+static INDEX: Mutex<Option<(PathBuf, Index)>> = Mutex::new(None);
+
+fn build_index(root: &Path) -> Index {
+    let mut ix = Index::default();
     let subdirs = |d: &Path| std::fs::read_dir(d).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).map(|e| e.path()).collect::<Vec<_>>();
     for a in subdirs(root) {
         for dir in subdirs(&a) {
             let Ok(b) = std::fs::read(dir.join("ANLZ0000.DAT")) else { continue };
             if let Some(path) = tags(&b).ok().and_then(|ts| find(&ts, b"PPTH").and_then(|t| ppth(t).ok())) {
-                map.insert(norm(&path), dir);
+                ix.by_name.insert(stem(&path), dir.clone());
+                ix.by_path.insert(norm(&path), dir);
             }
         }
     }
-    map
+    ix
+}
+
+/// Procura no índice com `get`; não achou, refaz o índice (no máximo a cada 10 s) e tenta de novo.
+fn lookup(root: &Path, get: impl Fn(&Index) -> Option<PathBuf>) -> Option<PathBuf> {
+    static LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+    let mut idx = INDEX.lock().unwrap();
+    if let Some(d) = idx.as_ref().filter(|(r, _)| r == root).and_then(|(_, ix)| get(ix)) {
+        return Some(d);
+    }
+    let mut last = LAST.lock().unwrap();
+    if idx.as_ref().is_some_and(|(r, _)| r == root) && last.is_some_and(|l| l.elapsed().as_secs_f64() < 10.0) {
+        return None;
+    }
+    *last = Some(std::time::Instant::now());
+    *idx = Some((root.to_path_buf(), build_index(root)));
+    idx.as_ref().and_then(|(_, ix)| get(ix))
+}
+
+/// Pasta da análise da faixa que o rkbx_link anunciou: pelo título e, com artista, por "artista - título".
+pub fn dir_for_title(root: &Path, title: &str, artist: &str) -> Option<PathBuf> {
+    if title.trim().is_empty() {
+        return None;
+    }
+    let mut keys = vec![fold(title)];
+    if !artist.trim().is_empty() {
+        keys.push(fold(&format!("{artist} - {title}")));
+    }
+    lookup(root, |ix| keys.iter().find_map(|k| ix.by_name.get(k).cloned()))
+}
+
+/// O que o seguidor ao vivo usa da análise: a grade (instante e BPM de cada beat) e a waveform de 3 bandas inteira.
+pub struct Live {
+    pub beats: Vec<(f64, f64)>,
+    pub wave: Wave, // 150 pontos/s
+}
+
+pub const WAVE_RATE: f64 = 150.0;
+
+pub fn read_live(dir: &Path) -> Result<Live, String> {
+    let rd = |ext: &str| -> Option<Vec<u8>> {
+        let p = dir.join(format!("ANLZ0000.{ext}"));
+        std::fs::metadata(&p).ok().filter(|m| m.len() <= MAX_FILE).and_then(|_| std::fs::read(&p).ok())
+    };
+    let dat = rd("DAT").ok_or("ANLZ: falta o .DAT")?;
+    let beats = find(&tags(&dat)?, b"PQTZ").map(pqtz_tempo).transpose()?.unwrap_or_default();
+    let mut wave = None;
+    for ext in ["2EX", "EXT"] {
+        if let Some(b) = rd(ext) {
+            if let Some(t) = find(&tags(&b)?, b"PWV7") {
+                wave = Some(pwv7_full(t)?);
+                break;
+            }
+        }
+    }
+    Ok(Live { beats, wave: wave.ok_or("ANLZ sem a waveform de 3 bandas (PWV7): analise a faixa de novo no Rekordbox")? })
 }
 
 /// Pasta USBANLZ da biblioteca do Rekordbox no Windows.
@@ -214,16 +316,12 @@ pub fn default_root() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("APPDATA")?).join(r"Pioneer\rekordbox\share\PIONEER\USBANLZ"))
 }
 
-/// Waveform e frases da faixa cujo áudio está em `audio`. `None` = o Rekordbox não analisou esta faixa.
+/// Waveform e frases da faixa cujo áudio está em `audio` (pelo caminho; se o PPTH não tem a pasta, pelo nome do
+/// arquivo). `None` = o Rekordbox não analisou esta faixa.
 pub fn for_track(root: &Path, audio: &str) -> Result<Option<Anlz>, String> {
-    let key = norm(audio);
-    let mut idx = INDEX.lock().unwrap();
-    let fresh = |idx: &mut Option<(PathBuf, HashMap<String, PathBuf>)>| *idx = Some((root.to_path_buf(), build_index(root)));
-    if idx.as_ref().is_none_or(|(r, m)| r != root || !m.contains_key(&key)) {
-        fresh(&mut idx);
-    }
-    match idx.as_ref().and_then(|(_, m)| m.get(&key)) {
-        Some(dir) => read_dir(dir).map(Some),
+    let (key, name) = (norm(audio), stem(audio));
+    match lookup(root, |ix| ix.by_path.get(&key).or_else(|| ix.by_name.get(&name)).cloned()) {
+        Some(dir) => read_dir(&dir).map(Some),
         None => Ok(None),
     }
 }
@@ -241,13 +339,25 @@ pub const LIVE_QUIET: f64 = 0.5;
 #[derive(Default)]
 pub struct LiveClock {
     bpm: f64,
+    orig: f64,               // BPM sem o pitch: pitch = bpm ÷ orig
     moved: Option<f64>,      // último instante em que chegou posição (o rkbx_link só manda quando ela muda)
+    time: Option<(f64, f64)>, // última /master/time: instante de chegada e posição (s)
     bar: Option<(f64, f64)>, // último subdiv/4: instante e valor
     bars: i64,               // voltas do subdiv/4, para o índice do beat seguir contínuo
+    title: String,           // faixa do master
+    artist: String,
+    decks: [(String, String); 4], // faixa de cada deck (título, artista), para preparar a próxima antes da troca
 }
+
+/// Extrapolação máxima da posição entre duas mensagens (~25 ms a 40/s): sem mensagem, o seguidor para.
+const LIVE_EXTRAP: f64 = 0.1;
 
 fn num(m: &OscMsg) -> Option<f64> {
     m.args.first().filter(|a| a.t == "f" || a.t == "i").and_then(|a| a.v.as_f64()).filter(|x| x.is_finite())
+}
+
+fn text(m: &OscMsg) -> Option<String> {
+    m.args.first().filter(|a| a.t == "s").and_then(|a| a.v.as_str()).map(|s| s.chars().take(200).collect())
 }
 
 /// Endereços do rkbx_link (README dele, "All OSC messages"): `/[deck]/(time|bpm|beat|track|phrase)/...` com
@@ -267,15 +377,23 @@ impl LiveClock {
     pub fn osc(&mut self, t: f64, m: &OscMsg) -> bool {
         match m.addr.as_str() {
             "/master/time" | "/time/master" => {
-                if num(m).is_some_and(|x| x >= 0.0) {
+                if let Some(x) = num(m).filter(|&x| x >= 0.0) {
                     self.moved = Some(t);
+                    self.time = Some((t, x));
                 }
                 true
             }
-            "/master/track/title" | "/master/track/artist" => true,
-            "/master/bpm/current" => {
+            "/master/track/title" => {
+                self.title = text(m).unwrap_or_default();
+                true
+            }
+            "/master/track/artist" => {
+                self.artist = text(m).unwrap_or_default();
+                true
+            }
+            "/master/bpm/current" | "/master/bpm/original" => {
                 if let Some(b) = num(m).filter(|b| (20.0..=400.0).contains(b)) {
-                    self.bpm = b;
+                    *if m.addr.ends_with("current") { &mut self.bpm } else { &mut self.orig } = b;
                 }
                 false
             }
@@ -289,8 +407,39 @@ impl LiveClock {
                 }
                 false
             }
-            a => !is_rkbx(a),
+            a => {
+                // /N/track/title|artist: a faixa de cada deck (N = 0–3)
+                let mut p = a.split('/').skip(1);
+                if let (Some(d), Some("track"), Some(k @ ("title" | "artist")), None) = (p.next(), p.next(), p.next(), p.next()) {
+                    if let Some(slot) = d.parse::<usize>().ok().and_then(|i| self.decks.get_mut(i)) {
+                        *if k == "title" { &mut slot.0 } else { &mut slot.1 } = text(m).unwrap_or_default();
+                    }
+                }
+                !is_rkbx(a)
+            }
         }
+    }
+
+    /// Posição (s) do master no instante `t`: a última `/master/time` andando com o pitch, no máximo `LIVE_EXTRAP`
+    /// além dela. `None` = parada há mais de `LIVE_QUIET` (deck em pausa ou rkbx_link fechado).
+    pub fn pos(&self, t: f64) -> Option<f64> {
+        let (at, x) = self.time.filter(|&(at, _)| t - at <= LIVE_QUIET)?;
+        Some(x + (t - at).clamp(0.0, LIVE_EXTRAP) * self.pitch())
+    }
+
+    /// Velocidade do master (1 = sem pitch).
+    pub fn pitch(&self) -> f64 {
+        if self.bpm > 0.0 && self.orig > 0.0 { self.bpm / self.orig } else { 1.0 }
+    }
+
+    /// Faixa do master: (título, artista).
+    pub fn master(&self) -> (String, String) {
+        (self.title.clone(), self.artist.clone())
+    }
+
+    /// Faixa de cada deck: (título, artista); vazio = sem faixa.
+    pub fn decks(&self) -> [(String, String); 4] {
+        self.decks.clone()
     }
 
     /// `None` = o áudio manda: sem BPM ainda, ou a posição parou de andar há mais de `LIVE_QUIET`.
@@ -511,5 +660,60 @@ mod tests {
         assert_eq!(a.phrases.iter().map(|p| p.label.as_str()).collect::<Vec<_>>(), ["Intro 1", "Chorus 1"]);
         assert_eq!(for_track(&root, r"C:\outra.mp3").unwrap(), None);
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Rekordbox 6 grava o PPTH como `?/<arquivo>`: o caminho do XML nunca casava e a timeline ficava sem a
+    /// waveform e as frases. Pelo nome do arquivo acha.
+    #[test]
+    fn for_track_acha_pelo_nome_do_arquivo() {
+        let root = std::env::temp_dir().join(format!("dk-usbanlz-nome-{}", std::process::id()));
+        let dir = root.join("P02B").join("0000A1B2");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("ANLZ0000.DAT"), file(&[ppth_tag("?/Mad Tribe - Fake Guru (Original).wav"), pqtz_tag(8)])).unwrap();
+        std::fs::write(dir.join("ANLZ0000.2EX"), file(&[tag(b"PWV7", 0x18, &[0, 0, 0, 3, 0, 0, 0, 2, 0, 0x96, 0, 0, 10, 20, 30, 11, 21, 31])])).unwrap();
+        let a = for_track(&root, r"C:\Users\dj\Downloads\musicas\Mad Tribe - Fake Guru (Original).wav").unwrap();
+        assert_eq!(a.and_then(|a| a.wave), Some(Wave { mid: vec![11], high: vec![21], low: vec![31] }));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// O rkbx_link manda o título (e às vezes o artista à parte): acha a análise e lê grade e waveform inteiras.
+    #[test]
+    fn faixa_ao_vivo_pelo_titulo() {
+        let root = std::env::temp_dir().join(format!("dk-usbanlz-titulo-{}", std::process::id()));
+        let dir = root.join("P03C").join("0000C3D4");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("ANLZ0000.DAT"), file(&[ppth_tag("?/Mad Tribe - Fake Guru (Original).wav"), pqtz_tag(8)])).unwrap();
+        std::fs::write(dir.join("ANLZ0000.2EX"), file(&[tag(b"PWV7", 0x18, &[0, 0, 0, 3, 0, 0, 0, 2, 0, 0x96, 0, 0, 10, 20, 30, 11, 21, 31])])).unwrap();
+        let d = dir_for_title(&root, " mad tribe - FAKE GURU (Original) ", "").expect("pelo título");
+        assert_eq!(dir_for_title(&root, "Fake Guru (Original)", "Mad Tribe"), Some(d.clone()), "artista à parte");
+        assert_eq!(dir_for_title(&root, "Outra", ""), None);
+        let l = read_live(&d).unwrap();
+        assert_eq!(l.beats.len(), 8);
+        assert_eq!(l.beats[1], (0.6, 120.0));
+        assert_eq!(l.wave, Wave { mid: vec![10, 11], high: vec![20, 21], low: vec![30, 31] });
+        assert_eq!(stem(r"C:\a\b.c\Faixa 2.0 Mix.flac"), "faixa 2.0 mix");
+        assert_eq!(stem("?/Sem Extensao"), "sem extensao");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Posição do master andando com o pitch entre as mensagens (no máximo 100 ms) e parando sem mensagem; faixa
+    /// do master e de cada deck.
+    #[test]
+    fn posicao_pitch_e_faixas() {
+        let mut c = LiveClock::default();
+        c.osc(1.0, &msg("/master/time", "f", json!(10.0)));
+        assert_eq!(c.pos(1.05), Some(10.05), "sem BPM: pitch 1");
+        c.osc(1.0, &msg("/master/bpm/current", "f", json!(150.0)));
+        c.osc(1.0, &msg("/master/bpm/original", "f", json!(125.0)));
+        assert!((c.pitch() - 1.2).abs() < 1e-12);
+        assert!((c.pos(1.05).unwrap() - 10.06).abs() < 1e-9);
+        assert!((c.pos(1.3).unwrap() - 10.12).abs() < 1e-9, "extrapola no máximo 100 ms");
+        assert_eq!(c.pos(1.6), None, "parada há 0,6 s");
+        assert!(c.osc(2.0, &msg("/master/track/title", "s", json!("Mad Tribe - Fake Guru (Original)"))));
+        assert!(!c.osc(2.0, &msg("/1/track/title", "s", json!("Hitech Hero"))));
+        assert!(!c.osc(2.0, &msg("/1/track/artist", "s", json!("Involved Mind"))));
+        assert_eq!(c.master(), ("Mad Tribe - Fake Guru (Original)".into(), String::new()));
+        assert_eq!(c.decks()[1], ("Hitech Hero".into(), "Involved Mind".into()));
+        assert_eq!(c.decks()[0], (String::new(), String::new()));
     }
 }
