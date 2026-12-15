@@ -63,6 +63,23 @@ Pronto: **não precisa subir a música no DoubleK nem criar roteiro.** Com o dec
 
 Para a fase também vir do Rekordbox (a logo pulsa na grade dele mesmo quando a entrada não ouve o kick), ponha `osc.msg.master/beat/subdiv 4` no `config` do rkbx_link. São mais umas 50 mensagens por segundo, dentro do limite de 200 do servidor.
 
+### Sem microfone: o DoubleK "ouve" a música do master sem som nenhum
+
+Quando o Rekordbox roda no mesmo notebook, o som dele não passa pelo Windows (WASAPI exclusivo ou ASIO da controladora): não dá para capturar o que está tocando, e o rkbx_link não manda áudio. Para isso existe a entrada **Rekordbox ao vivo (sem microfone)**, no seletor de entrada do topo:
+
+1. Escolha **Rekordbox ao vivo (sem microfone)** e clique **Ouvir**. O OSC liga sozinho (localhost).
+2. Abra o rkbx_link (depois do DoubleK, pelo mesmo motivo de cima).
+3. Dê play no deck master. O rodapé mostra `Rekordbox: <faixa> · arquivo` ou `· waveform do Rekordbox`.
+
+O DoubleK segue a posição do deck master (`/master/time`) e passa pelo analisador de sempre, em silêncio e na mesma posição:
+
+- **o próprio arquivo da música**, quando ele está numa das **Pastas das músicas** (aba Áudio; vazio = Música, Downloads, Área de Trabalho e Documentos do usuário). O arquivo é achado pelo nome: o título que o rkbx_link manda é o nome do arquivo. É a reação mais fiel, igual a ouvir a música;
+- senão, **a waveform que o Rekordbox desenha** (3 bandas, 150 pontos por segundo, do ANLZ deste computador), refeita em sinal de análise. O kick vem do ataque de grave e agudo em cima de cada beat da grade do Rekordbox; o DROP, os níveis e as bandas, da própria waveform. Funciona com toda faixa que o Rekordbox analisou, sem configurar nada.
+
+A grade é sempre a do Rekordbox (PQTZ). Troca de master, loop, cue e salto realinham na hora (salto de mais de 0,25 s), e o BPM acompanha o pitch (`/master/bpm/current ÷ /master/bpm/original`). As faixas dos outros decks (`/N/track/title`) já ficam carregadas, para a troca de master ser imediata. Deck parado: o analisador recebe silêncio no ritmo do relógio, e vale a regra "Na pausa".
+
+Limites: faixa que o Rekordbox não analisou e que não está nas pastas não casa (o rodapé avisa). Faixa com o título trocado no Rekordbox (diferente do nome do arquivo) também não.
+
 ### Roteiro com pontos de cena (opcional)
 
 Para ter pontos de cena numa faixa, crie o roteiro dela (seção 1). Depois:
@@ -82,4 +99,5 @@ Nas faixas sem a tag de artista, o rkbx_link manda o artista vazio e o título i
 - Coleção XML, grade, cues, cópia da música e o modo ao vivo por OSC: testes automáticos (`src/lib/rekordbox.check.ts`) e smoke no exe real (`node scripts/e2e/smoke.mjs --only=rekordbox`), com um XML e mensagens OSC sintéticas no formato do Rekordbox e do rkbx_link.
 - Waveform e frases: testes em Rust (`cargo test rekordbox`) e smoke com arquivos ANLZ sintéticos montados pela [análise da Deep Symmetry](https://djl-analysis.deepsymmetry.org/rekordbox-export-analysis/anlz.html).
 - **rkbx_link de verdade (2026-12-14):** Rekordbox 6.8.8 com rkbx_link 1.2.0 mandando para a porta 9000, sem música nem roteiro no DoubleK. Com o deck master tocando, o canto mostra o BPM do Rekordbox (145, 148, 180) e "BPM · REKORDBOX" sem falhar (~48 mensagens/s), troca de BPM e de nome na troca de master, e volta para o áudio ao pausar. A posição chega a 30–50 por segundo (não 60). Na carga de faixa no deck master o Rekordbox manda 120 BPM por meio segundo antes do BPM certo.
-- **NÃO VERIFICADO:** XML exportado por um Rekordbox de verdade, ANLZ gravados pelo Rekordbox 6/7 (a máscara das frases foi implementada pela documentação), a waveform do Rekordbox medida com a faixa de calibração, o roteiro seguindo o rkbx_link de verdade, e a fase vinda de `/master/beat/subdiv/4` (testada só com mensagens sintéticas). Para fechar, o mantenedor precisa mandar o XML e a pasta `USBANLZ` de 2–3 faixas.
+- **Rekordbox ao vivo sem microfone (2026-12-15):** a waveform do Rekordbox comparada com o próprio arquivo nas 4 faixas reais deste computador (`cargo test --release --lib calibra_com_faixa_real -- --ignored --nocapture`): kicks a menos de 30 ms do beat, ~4 por compasso no groove, 2–4 nas intros (kick filtrado), DROP igual nas duas fontes em 84–93% do tempo. Smoke no exe com ANLZ sintético e OSC simulando o rkbx_link, sem entrada de áudio: acha a waveform pelo nome, BPM 145 · REKORDBOX e DROP aceso.
+- **NÃO VERIFICADO:** o modo sem microfone com o rkbx_link de verdade (atraso entre o kick ouvido e o pulso, loop e cue ao vivo), e `/master/time` com arquivo de 48 kHz. XML exportado por um Rekordbox de verdade, ANLZ gravados pelo Rekordbox 6/7 (a máscara das frases foi implementada pela documentação), a waveform do Rekordbox medida com a faixa de calibração, o roteiro seguindo o rkbx_link de verdade, e a fase vinda de `/master/beat/subdiv/4` (testada só com mensagens sintéticas). Para fechar, o mantenedor precisa mandar o XML e a pasta `USBANLZ` de 2–3 faixas.

@@ -930,6 +930,15 @@ Como ligar está em [docs/REKORDBOX.md](REKORDBOX.md#3-ao-vivo-seguir-o-deck-mas
 subir nenhuma música no app. O roteiro só é preciso para ter pontos de cena. Abra o DoubleK
 **antes** do rkbx_link: ele só manda o BPM e o nome da faixa quando eles mudam.
 
+**Sem microfone.** Se o Rekordbox roda neste mesmo notebook, escolha no topo a entrada
+**Rekordbox ao vivo (sem microfone)** e clique **Ouvir** (o OSC liga sozinho). O app não ouve
+som nenhum: segue a posição do deck master e analisa, em silêncio, o **próprio arquivo da
+música** (se achar nas pastas das músicas) ou a **waveform que o Rekordbox desenhou**. Kick,
+DROP, grave, médio e agudo reagem à música do master; troca de master, loop, cue e pitch entram
+na hora. O status no rodapé diz o que está sendo usado ("· arquivo" ou "· waveform do
+Rekordbox"). Na aba **Áudio**, o campo **Pastas das músicas** (opcional, várias separadas por
+`;`) diz onde procurar os arquivos; vazio = Música, Downloads, Área de Trabalho e Documentos.
+
 ![Roteiro tocando](img/roteiro.gif)
 
 ### Modo
@@ -1172,6 +1181,7 @@ modo de automação, clique no chip de estado).
 | **Rekordbox…** diz "não é uma coleção exportada do Rekordbox" | Exporte de novo pelo menu **Arquivo → Exportar coleção em formato xml** (não serve playlist em .txt/.m3u8). |
 | Ao clicar na faixa do Rekordbox: "Música não encontrada" | O arquivo mudou de lugar desde a exportação: no Rekordbox, ache o arquivo de novo (*Relocate*), exporte o XML outra vez e tente de novo. |
 | Roteiro do Rekordbox sem a waveform de 3 bandas e sem as frases | O Rekordbox **deste computador** precisa ter analisado a faixa (para as frases, com a análise de frases ligada). Sem isso, o roteiro usa a waveform do app. |
+| Entrada **Rekordbox ao vivo**: a logo não reage | O rodapé diz "esperando o nome da faixa"? Aperte MASTER num deck e volte (o rkbx_link só manda o nome quando muda). Diz "não achei a análise do Rekordbox nem o arquivo"? A faixa precisa ter sido analisada pelo Rekordbox deste computador, ou estar numa das **Pastas das músicas** (aba Áudio) com o nome igual ao título. |
 | Roteiro no modo Rekordbox não anda | O OSC está ligado (aba Saída)? O rkbx_link está aberto, mandando para essa porta e com a versão do seu Rekordbox? Sem posição chegando, o roteiro espera. |
 | Roteiro no modo Rekordbox não troca de roteiro com a faixa | O roteiro precisa ter sido criado pelo botão **Rekordbox…**. O app acha o roteiro pelo título e artista; mudou o nome do roteiro? Abra o XML (assim ele acha pela coleção) ou volte ao nome "Artista - Título". |
 | Roteiro: pontos adiantados ou atrasados em relação à música | Alinhe a grade com **−5ms / +5ms**; se for um beat inteiro, **1º tempo − / +**. |
