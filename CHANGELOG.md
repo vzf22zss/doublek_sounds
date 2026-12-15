@@ -6,6 +6,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Rekordbox ao vivo sem música no app** ([docs/REKORDBOX.md](docs/REKORDBOX.md)): com o rkbx_link mandando para o OSC do app, o BPM do deck master passa a mandar no beat da entrada ao vivo (o canto mostra **BPM · REKORDBOX**). Não precisa subir a música nem criar roteiro; a aba Roteiro mostra a faixa que está no master. Com `osc.msg.master/beat/subdiv 4` no rkbx_link, a fase do beat também vem do Rekordbox.
+
+### Corrigido
+
+- Rekordbox ao vivo: quando o master passava para uma faixa sem roteiro, o roteiro da faixa anterior continuava rodando e disparava os pontos dele na música nova. Agora ele para.
+- As mensagens do rkbx_link que o app não usa (BPM, álbum, outros decks) viravam avisos "OSC: endereço fora do protocolo" no diário durante o show (um a cada 2 s). Agora são descartadas sem aviso.
+
 ## [0.3.17] - 2026-12-11
 
 ### Adicionado

@@ -923,7 +923,12 @@ Como ligar está em [docs/REKORDBOX.md](REKORDBOX.md#3-ao-vivo-seguir-o-deck-mas
 2. Escolha **Rekordbox** em *Quem toca a música*. A linha de baixo mostra a faixa que está no master.
 3. Clique em **▶ Seguir** (ou **G**). **⏸ Soltar** para de seguir.
 4. Quando o DJ troca a faixa do master, o app abre sozinho o roteiro dessa faixa e continua
-   seguindo. Se o deck para, o roteiro espera.
+   seguindo. Se a faixa nova não tem roteiro, o roteiro anterior para. Se o deck para, o roteiro espera.
+
+**Sem roteiro também funciona.** Com o rkbx_link mandando para o OSC do app e a entrada de
+áudio ligada, a logo pulsa no **BPM do deck master** (o canto mostra **BPM · REKORDBOX**) sem
+subir nenhuma música no app. O roteiro só é preciso para ter pontos de cena. Abra o DoubleK
+**antes** do rkbx_link: ele só manda o BPM e o nome da faixa quando eles mudam.
 
 ![Roteiro tocando](img/roteiro.gif)
 
