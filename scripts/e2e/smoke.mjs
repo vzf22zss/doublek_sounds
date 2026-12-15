@@ -563,7 +563,36 @@ async function session(current, M) {
     await wait(1500); // sem posição há > 1 s: o cursor espera onde está
     const held = await c.evaluate(() => document.querySelector('.tl .pos')?.textContent ?? '');
     R.ok('rekordbox', 'rkbx_link parado: o cursor espera', /compasso 8\.1/.test(held), held);
-    await click('⏸ Soltar');
+    // master passa para uma faixa sem roteiro: o roteiro da anterior para (os pontos dele não valem nesta música)
+    await sendOsc('/master/track/artist', 's', '');
+    await sendOsc('/master/track/title', 's', 'Outro DJ - Faixa Sem Roteiro');
+    const parou = await until(async () => /sem roteiro: a logo segue o BPM do Rekordbox/.test(await status()) && await c.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === '▶ Seguir')), 5000);
+    R.ok('rekordbox', 'faixa sem roteiro no master → o roteiro da anterior para', !!parou, await status());
+    // sem música no app: o BPM do deck master manda no beat da entrada ao vivo (o resto do rkbx_link não vira aviso
+    // no diário). O motor de beat só roda ouvindo uma entrada: liga a padrão desta máquina.
+    await tab('Áudio'); await click('Ouvir', true); await wait(2500); await tab('Roteiro');
+    await sendOsc('/master/bpm/current', 'f', 150);
+    await sendOsc('/1/bpm/current', 'f', 120);
+    await sendOsc('/master/track/album', 's', '');
+    let pos = 20;
+    const feed2 = setInterval(() => sendOsc('/master/time', 'f', (pos += 0.03)), 30);
+    try {
+      const rbClock = await until(async () => { const t = await c.evaluate(() => `${document.querySelector('.tempo .bpm')?.textContent} ${document.querySelector('.tempo .tstate span')?.textContent}`); return /^150\.0 BPM · REKORDBOX$/.test(t) ? t : null; }, 8000, 100);
+      R.ok('rekordbox', 'sem roteiro: BPM 150 do deck master no cabeçalho (BPM · REKORDBOX)', !!rbClock, rbClock || await c.evaluate(() => document.querySelector('.tempo')?.textContent));
+    } finally { clearInterval(feed2); }
+    const back = await until(async () => !/REKORDBOX/.test(await c.evaluate(() => document.querySelector('.tempo .tstate span')?.textContent ?? '')), 3000, 100);
+    R.ok('rekordbox', 'deck parado → o áudio volta a mandar no BPM', !!back);
+    // o diário só sai pelo "Salvar diagnóstico" (baixa um JSON): pega o Blob antes do download, sem gravar nada
+    const recv = (await inv('osc_status')).v?.received ?? 0;
+    await c.evaluate(() => {
+      const url = URL.createObjectURL, aclick = HTMLAnchorElement.prototype.click;
+      URL.createObjectURL = (b) => { window.__diag = b; URL.createObjectURL = url; return url.call(URL, b); };
+      HTMLAnchorElement.prototype.click = function () { if (!this.download) aclick.call(this); HTMLAnchorElement.prototype.click = aclick; };
+    });
+    await click('Salvar diagnóstico', true);
+    const diagLog = await until(() => c.evaluate(async () => window.__diag ? JSON.parse(await window.__diag.text()).log.map((e) => e.msg) : null), 5000);
+    const noise = (diagLog ?? []).filter((m) => /^OSC: /.test(m));
+    R.ok('rekordbox', 'BPM, álbum e outros decks do rkbx_link chegam e não viram aviso "OSC: …" no diário', recv > 10 && !!diagLog && !noise.length, `recebidas ${recv}; ${diagLog ? noise.join(' | ') || 'diário limpo' : 'sem diagnóstico'}`);
     u.close();
     await tab('Saída'); await click('Desligar OSC'); await wait(300); await tab('Roteiro');
     const all = await c.evaluate(() => JSON.parse(localStorage.getItem('doublek.roteiros')).data.map((r) => r.track));

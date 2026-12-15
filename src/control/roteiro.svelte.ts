@@ -181,10 +181,16 @@ export function rbOsc(addr: string, args: OscArg[]): boolean {
   return true;
 }
 
-/** A faixa do master mudou: abre o roteiro dela e, se o roteiro estava rodando, segue rodando. */
+/**
+ * A faixa do master mudou: abre o roteiro dela e, se o roteiro estava rodando, segue rodando. Faixa sem roteiro: o
+ * roteiro da faixa anterior para (os pontos dele não valem nesta música); a logo continua no BPM do Rekordbox.
+ */
 async function followLive() {
   const r = matchLive(rt.list, live.title, live.artist, coll);
-  if (!r) return ctx.status(`Rekordbox: ${rt.rbLive} (sem roteiro desta faixa)`);
+  if (!r) {
+    pause();
+    return ctx.status(`Rekordbox: ${rt.rbLive} (sem roteiro: a logo segue o BPM do Rekordbox e reage ao som)`);
+  }
   if (r.id === rt.cur) return;
   const was = rt.running;
   await open(r.id);
