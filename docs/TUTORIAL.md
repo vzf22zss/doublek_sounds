@@ -103,6 +103,21 @@ Funciona no improviso: pode ser o microfone do notebook ou um microfone USB pert
   longe da caixa perde os agudos do kick.
 - Use **Calibrar ruído** antes de começar (seção 5).
 
+### Opção C — Rekordbox neste mesmo notebook (sem cabo nem microfone)
+
+Se o DJ toca no **Rekordbox 6.8.8 ou 7.2.2** aberto neste computador, o app pode seguir a música
+do deck master sem ouvir som nenhum:
+
+1. No topo, escolha a entrada **Rekordbox ao vivo (sem microfone)** e clique **Ouvir**.
+2. Na aba **Áudio**, confira **Ler o Rekordbox** marcada e, embaixo, **Conectado ao Rekordbox**.
+3. Dê play no deck **MASTER**: o topo mostra **BPM · REKORDBOX**.
+
+![Configuração do Rekordbox ao vivo](img/rekordbox-ao-vivo.png)
+
+O passo a passo completo, com o que fazer se não conectar, está em
+[docs/REKORDBOX.md](REKORDBOX.md#3-ao-vivo-seguir-o-deck-master-do-rekordbox). Deixe um cabo ou
+microfone à mão como plano B.
+
 ### O datashow
 
 1. Ligue o datashow no HDMI do notebook.
@@ -1149,6 +1164,8 @@ modo de automação, clique no chip de estado).
 - [ ] Datashow em **Estender** (Windows + P).
 - [ ] Cabo do REC/BOOTH na interface → **Ouvir** → **Ganho** no ponto → **Calibrar ruído**
       com a mesa em silêncio.
+- [ ] Usando o **Rekordbox ao vivo**: **Conectado** na aba Áudio e **BPM · REKORDBOX** no topo, com
+      uma música tocando. Não atualize o Rekordbox antes do show.
 - [ ] Faixa de BPM certa (Psy / Dark/Forest / Hi-tech).
 - [ ] **Projetar** → o número ao lado das bolinhas de saúde marca ~60 (quadros por segundo).
 - [ ] Acertar o **Offset visual** olhando para o telão.

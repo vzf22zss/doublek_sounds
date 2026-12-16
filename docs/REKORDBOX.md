@@ -2,6 +2,8 @@
 
 O DoubleK lê do Rekordbox o que o DJ já conferiu lá: a música, a grade (BPM e 1º tempo do compasso), os cues, a waveform de 3 bandas e as frases (intro, subida, drop, breakdown, outro). Ao vivo, ele também pode seguir o deck master do Rekordbox.
 
+**Só quer configurar o ao vivo?** Vá direto para a [seção 3](#3-ao-vivo-seguir-o-deck-master-do-rekordbox): não precisa das seções 1 e 2.
+
 Tudo é só leitura: o app nunca escreve na biblioteca do Rekordbox.
 
 ## 1. Trazer uma música com a grade e os cues
@@ -43,17 +45,81 @@ O Rekordbox não tem um jeito oficial de contar a outro programa qual faixa est�
 
 **Versões do Rekordbox aceitas: 6.8.8 e 7.2.2.** A leitura é feita para cada versão. Não atualize o Rekordbox perto de um show: a versão nova pode não ser aceita. Para outra versão, veja [Usar o seu próprio rkbx_link](#usar-o-seu-próprio-rkbx_link).
 
-### Ligar
+### Antes de começar
 
-1. Na aba **Áudio → Rekordbox ao vivo**, marque **Ler o Rekordbox**. Escolher a entrada *Rekordbox ao vivo (sem microfone)* ou a fonte *Rekordbox* no Roteiro já marca a caixa.
-2. A linha de baixo mostra o estado: *Esperando o Rekordbox abrir*, *Conectado ao Rekordbox 6.8.8* ou o que está faltando. Tanto faz abrir o DoubleK ou o Rekordbox primeiro.
-3. Para a logo reagir ao som da sala, escolha no topo a entrada de áudio e clique **Ouvir**. Para não usar som nenhum, veja [Sem microfone](#sem-microfone-o-doublek-ouve-a-música-do-master-sem-som-nenhum).
+- **Rekordbox 6.8.8 ou 7.2.2**, aberto **no mesmo computador** que o DoubleK. Para ver a sua versão, abra a janela "Sobre" do Rekordbox.
+- As músicas do set já **analisadas no Rekordbox** (aparecem com a waveform colorida e o BPM).
+- Até **2 decks**.
+- Não precisa exportar XML, subir música no DoubleK, criar roteiro nem mexer em configuração do Rekordbox.
+
+### Qual jeito usar
+
+| A sua situação | Use | O que move a logo |
+|---|---|---|
+| O DJ toca no Rekordbox **neste notebook** | [Jeito A: sem microfone](#jeito-a-sem-microfone-nem-cabo) | A própria música do deck master, sem cabo e sem microfone |
+| Você já tem o **cabo da mesa** ou um microfone, e quer o BPM exato | [Jeito B: som da sala + BPM do Rekordbox](#jeito-b-som-da-sala--bpm-do-rekordbox) | O som que chega na entrada; o BPM vem do Rekordbox |
+| O Rekordbox está em **outro computador**, ou é de outra versão | [O seu próprio rkbx_link](#usar-o-seu-próprio-rkbx_link) | Depende da entrada escolhida |
+| O DJ toca em **CDJ com pendrive**, sem o Rekordbox aberto | Cabo da mesa, como em qualquer show | O som que chega na entrada |
+
+### Jeito A: sem microfone nem cabo
+
+![Configuração do Rekordbox ao vivo: entrada e Ouvir no topo, caixa Ler o Rekordbox e o estado na aba Áudio](img/rekordbox-ao-vivo.png)
+
+1. No topo do DoubleK, abra a lista de entradas, escolha **Rekordbox ao vivo (sem microfone)** e clique **Ouvir**.
+2. Na aba **Áudio**, confira que **Ler o Rekordbox** ficou marcada. Ela se marca sozinha quando você escolhe essa entrada; se não estiver, marque.
+3. Olhe a linha logo abaixo da caixa. Ela tem de dizer **Conectado ao Rekordbox 6.8.8** (ou 7.2.2). Se disser *Esperando o Rekordbox abrir…*, abra o Rekordbox: o DoubleK conecta sozinho em alguns segundos.
+4. No Rekordbox, carregue uma música em cada deck e dê **play** no deck que está como **MASTER**.
+5. Opcional: se as músicas ficam numa pasta diferente de Música, Downloads, Área de Trabalho ou Documentos, escreva essa pasta em **Pastas das músicas** (aba Áudio). Para várias, separe com `;`. Com o arquivo na mão, a reação é a mais fiel; sem ele, o app usa a waveform do Rekordbox.
+
+Da próxima vez que você abrir o DoubleK, ele já volta nesse modo.
+
+### Jeito B: som da sala + BPM do Rekordbox
+
+1. No topo, escolha a entrada de áudio (a interface com o cabo da mesa, ou o microfone) e clique **Ouvir**.
+2. Na aba **Áudio**, marque **Ler o Rekordbox**.
+3. Confira a linha **Conectado ao Rekordbox…** e dê play no deck master.
+
+A logo reage ao som que entra, e o andamento passa a ser o do Rekordbox, com o pitch. A fase do beat vem dos kicks que a entrada ouve.
+
+### Como saber se está funcionando
+
+| Onde olhar | Está certo quando mostra |
+|---|---|
+| Aba **Áudio**, embaixo de *Ler o Rekordbox* | **Conectado ao Rekordbox 6.8.8** (ou 7.2.2) |
+| Topo, ao lado do número do BPM, com o deck master tocando | **BPM · REKORDBOX**, com o mesmo BPM do deck |
+| Rodapé, no jeito A | `Rekordbox: <música> · arquivo` ou `· waveform do Rekordbox` |
+| Aba **Roteiro**, sem roteiro aberto | "Rekordbox ao vivo · No master: …" |
+
+Com o deck parado, é normal o **REKORDBOX** sumir do topo em meio segundo: ele volta no play.
+
+### Se não funcionar
+
+| O que aparece | O que fazer |
+|---|---|
+| *Esperando o Rekordbox abrir…* | Abra o Rekordbox neste computador. |
+| *Rekordbox aberto, mas sem leitura…* | Carregue uma música em cada deck. Confira também se a versão **aberta** é a que o aviso mostra, caso tenha duas instaladas. |
+| *O Rekordbox X não é aceito pelo leitor embutido* | O leitor só lê o 6.8.8 e o 7.2.2. Veja [O seu próprio rkbx_link](#usar-o-seu-próprio-rkbx_link). |
+| *Não achei o Rekordbox instalado* | O app procura na pasta padrão do Windows (`C:\Program Files`). Instalado em outro lugar, use o seu próprio rkbx_link. |
+| *Leitor parado: ligue o OSC* | Aba **Saída → Ligar OSC**. Se der erro de porta em uso, troque a porta e ligue de novo. |
+| *O leitor fechou sozinho* | Desmarque e marque **Ler o Rekordbox**. Se repetir, veja se o antivírus bloqueou o `rkbx_link.exe`. |
+| *Usando o rkbx_link que já estava aberto* | Feche esse rkbx_link, desmarque e marque a caixa. |
+| Rodapé: *esperando o nome da faixa do master* | Desmarque e marque a caixa, ou aperte MASTER em outro deck e volte. |
+| Rodapé: *não achei a análise do Rekordbox nem o arquivo* | Analise a música no Rekordbox deste computador, ou coloque a pasta dela em **Pastas das músicas**. O título no Rekordbox precisa ser igual ao nome do arquivo. |
+| Conectado, mas a logo segue a música errada | O DoubleK segue só o deck **MASTER**: confira qual deck está com o MASTER aceso. |
+
+### Antes do show
+
+- [ ] Atualizações do Rekordbox só depois do show: a versão nova pode não ser aceita.
+- [ ] **Conectado** na aba Áudio e **BPM · REKORDBOX** no topo, com uma música tocando.
+- [ ] Troque o MASTER de um deck para o outro e veja o BPM e o nome da música mudarem.
+- [ ] Acerte o **Offset visual** olhando para o telão.
+- [ ] Deixe um plano B à mão: o cabo da mesa ou um microfone. Se o leitor parar, escolha essa entrada no topo e clique **Ouvir**.
+
+### Como funciona por dentro
 
 A caixa liga o OSC do app sozinha (aba Saída, porta 9000), porque é por ele que o leitor fala com o DoubleK. Desligar o OSC fecha o leitor. O leitor roda escondido e fecha junto com o DoubleK. Na próxima vez que o app abrir, ele volta ligado (menos com o OSC aberto para a rede local, que sempre pede o clique).
 
-Pronto: **não precisa subir a música no DoubleK nem criar roteiro.** Com o deck master tocando, o BPM do canto do app mostra **BPM · REKORDBOX**: o andamento é o do Rekordbox, com o pitch, e a fase do beat vem dos kicks que a entrada ouve (como no MIDI Clock sem Start). Deck parado ou leitor fechado: em meio segundo o BPM volta a ser o do áudio. A aba **Roteiro** mostra "Rekordbox ao vivo · No master: …".
-
-O leitor acompanha **2 decks**.
+No jeito B, a fase do beat vem dos kicks da entrada, como no MIDI Clock sem Start. Deck parado ou leitor fechado: em meio segundo o BPM volta a ser o do áudio.
 
 ### Usar o seu próprio rkbx_link
 
@@ -66,6 +132,7 @@ Serve para outra versão do Rekordbox (o autor vende uma [licença](https://3gg.
    osc.destination 127.0.0.1:9000
    osc.msg.master/time true
    ```
+   Rekordbox em outro computador: marque **Abrir para a rede local** antes de ligar o OSC (só em rede confiável) e troque `127.0.0.1` pelo IP do computador do DoubleK.
 3. **Abra o DoubleK antes dele.** O rkbx_link só manda o BPM e o nome da faixa quando eles mudam. Se ele já estava aberto, feche e abra de novo, ou aperte MASTER num deck e volte.
 
 Para a fase também vir do Rekordbox (a logo pulsa na grade dele mesmo quando a entrada não ouve o kick), ponha `osc.msg.master/beat/subdiv 4` nesse `config`. São mais umas 50 mensagens por segundo, dentro do limite de 200 do servidor. O leitor embutido não manda isso.
@@ -77,12 +144,9 @@ Para a fase também vir do Rekordbox (a logo pulsa na grade dele mesmo quando a 
 - Guarda a configuração em `%LOCALAPPDATA%\com.doublek.visuals\rkbx`, refeita a cada início.
 - É um programa separado, com licença **GPL-3.0**. A licença, o link do código-fonte e a nota do que foi alterado estão na pasta `rkbx` da instalação. O executável é o oficial da versão 1.2.0. O suporte ao Rekordbox 6.8.8 foi acrescentado pelo projeto DoubleK e não tem suporte do autor do rkbx_link.
 
-### Sem microfone: o DoubleK "ouve" a música do master sem som nenhum
+### Como o app "ouve" a música sem som (jeito A)
 
-Quando o Rekordbox roda no mesmo notebook, o som dele não passa pelo Windows (WASAPI exclusivo ou ASIO da controladora): não dá para capturar o que está tocando, e o leitor não manda áudio. Para isso existe a entrada **Rekordbox ao vivo (sem microfone)**, no seletor de entrada do topo:
-
-1. Escolha **Rekordbox ao vivo (sem microfone)** e clique **Ouvir**. O leitor e o OSC ligam sozinhos.
-2. Dê play no deck master. O rodapé mostra `Rekordbox: <faixa> · arquivo` ou `· waveform do Rekordbox`.
+Quando o Rekordbox roda no mesmo notebook, o som dele não passa pelo Windows (WASAPI exclusivo ou ASIO da controladora): não dá para capturar o que está tocando, e o leitor não manda áudio. Por isso o DoubleK refaz a música por conta própria.
 
 O DoubleK segue a posição do deck master (`/master/time`) e passa pelo analisador de sempre, em silêncio e na mesma posição:
 
@@ -97,7 +161,7 @@ Limites: faixa que o Rekordbox não analisou e que não está nas pastas não ca
 
 Para ter pontos de cena numa faixa, crie o roteiro dela (seção 1). Depois:
 
-1. Na aba **Roteiro → Quem toca a música**, escolha **Rekordbox (deck master)**. A linha de baixo mostra a faixa que está no master.
+1. Na aba **Roteiro → Quem toca a música**, escolha **Rekordbox (deck master)**. O leitor liga sozinho, e a linha de baixo mostra a faixa que está no master.
 2. Clique **▶ Seguir** (ou G). O cursor do roteiro anda na posição do deck master, com o pitch, os loops e os saltos que o DJ fizer, sem precisar de GO.
 
 Quando o DJ troca a faixa do master, o DoubleK abre sozinho o roteiro dessa faixa e continua seguindo. Ele acha o roteiro pelo título e artista; com o XML aberto, pela própria faixa da coleção. Se a faixa nova não tem roteiro, o roteiro anterior para (os pontos dele não valem nessa música) e a logo continua no BPM do Rekordbox.

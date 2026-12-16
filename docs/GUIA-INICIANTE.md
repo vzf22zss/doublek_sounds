@@ -112,10 +112,7 @@ elas na tela.
 ### Passo 2 — Fazer o app ouvir (3 min)
 
 1. Abra o **DoubleK Visuals**.
-2. No topo, escolha a **entrada** (a sua interface) e clique em **Ouvir**. O DJ toca no
-   Rekordbox neste mesmo notebook? Escolha **Rekordbox ao vivo (sem microfone)**: o app segue a
-   música do deck master sem ouvir som nenhum. Vale para o Rekordbox 6.8.8 e 7.2.2; não
-   precisa instalar mais nada (veja o [Guia completo](TUTORIAL.md)).
+2. No topo, escolha a **entrada** (a sua interface) e clique em **Ouvir**.
 3. Toque uma música. O **medidor** deve mexer.
 4. Na aba **Áudio**, ajuste o **Ganho** até o medidor ficar forte nos trechos altos, **sem**
    acender o **CLIP** vermelho.
@@ -126,6 +123,21 @@ elas na tela.
 
 > Se o topo avisar *"A música parece estar a X BPM, fora da faixa…"*, clique no aviso: o app
 > troca para **Auto** e o BPM firma.
+
+#### O DJ toca no Rekordbox neste notebook? Dá para pular o cabo
+
+Vale para o Rekordbox **6.8.8** e **7.2.2**. Não precisa instalar mais nada.
+
+![Configuração do Rekordbox ao vivo](img/rekordbox-ao-vivo.png)
+
+1. No topo, escolha **Rekordbox ao vivo (sem microfone)** e clique em **Ouvir**.
+2. Na aba **Áudio**, confira que **Ler o Rekordbox** está marcada.
+3. Embaixo dela tem de aparecer **Conectado ao Rekordbox**. Se não aparecer, abra o Rekordbox e espere alguns segundos.
+4. Carregue as músicas nos decks e dê play no deck **MASTER**. O topo mostra **BPM · REKORDBOX** e a logo pulsa.
+
+Nesse modo o app não ouve som nenhum: ele segue a música do deck master. Não apareceu
+*Conectado*, ou a logo não mexe? Veja a tabela
+[Se não funcionar](REKORDBOX.md#se-não-funcionar).
 
 ### Passo 3 — Colocar a sua logo (2 min)
 
@@ -222,6 +234,7 @@ Tudo isso entra nas cenas: dá para ter uma cena "orgânica" para o breakdown e 
 | A logo pulsa no silêncio | **Na pausa** em **respirar** ou **parar** e suba a **Sensibilidade do silêncio**. |
 | A logo não mexe com **Sub** (ou Bass, Mid, Hats), a régua fica parada no 0 e a pílula DROP não acende, mas os kicks aparecem | O **Corte de ruído** está alto (a aba Áudio avisa). Dê duplo clique nele para voltar ao padrão e, se for calibrar, calibre com a música **parada**. |
 | No roteiro, a logo pulsa um pouco antes do kick ou 3 vezes por kick | Roteiro feito antes da versão 0.3.12: clique em **Analisar de novo** (ou crie o roteiro de novo, porque os pontos podem andar um pouco). |
+| Rekordbox ao vivo: não conecta ou a logo não mexe | Aba **Áudio → Rekordbox ao vivo**: a linha embaixo da caixa diz o que falta. O que fazer em cada caso está em [Se não funcionar](REKORDBOX.md#se-não-funcionar). |
 | Roteiro do Rekordbox: "Música não encontrada" | O arquivo mudou de lugar: ache de novo no Rekordbox e exporte o XML outra vez ([docs/REKORDBOX.md](REKORDBOX.md)). |
 | O app pega o baixo rolante como kick | Na aba Áudio, diminua a **Sensibilidade** e deixe **Exigir o "click" do kick** ligado. |
 | O telão engasga | Aba Saída → abaixe a **Resolução de render** (ex.: 75%). |

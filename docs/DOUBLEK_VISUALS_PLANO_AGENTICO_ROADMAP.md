@@ -970,6 +970,7 @@ Cada lote de integração (`integ/onda-N`) vira uma versão; publica-se quando o
 | 0.3.15 | onda 14 | Fluidez (analisador, preview 30 fps, medidor, `vs`, foto de fundo), celular (sem conexão rápido, sliders, toque, deitado), responsividade (notebook, janela baixa, 1440p), D-27, D-29, D-30; smoke e2e 54/0/2 | **publicada** 2026-11-04 09:35 UTC (`prod` @ `fa58fdd`; MSI, .sig, latest.json, SHA256SUMS) |
 | 0.3.16 | onda 15 | Mapa da faixa certo em andamento constante (Peyote, Invasion), decisões D-25/D-31/D-32 | **publicada** 2026-11-05 02:28 UTC (`prod` @ `3070fa4`; MSI, .sig, latest.json, SHA256SUMS) |
 | 0.3.17 | Rekordbox | Roteiro a partir da coleção XML (grade, cues), waveform de 3 bandas e frases (ANLZ), logo seguindo a waveform (o áudio manda), roteiro seguindo o deck master (rkbx_link) | **publicada** 2026-12-11 (`prod` @ `26fe79b`; MSI, .sig, latest.json, SHA256SUMS; release e CI verdes) |
+| 0.3.18 | Rekordbox ao vivo sem instalar nada | rkbx_link embutido (Rekordbox 6.8.8 e 7.2.2), entrada sem microfone, BPM do deck master no relógio do beat, remover fundo preto da logo | **publicada** 2026-12-16 (`prod` @ `2cee58d`; MSI, .sig, latest.json, SHA256SUMS; release e CI verdes) |
 | 0.4.0 | fechamento M0 | depois de D-01 e DK-141 | bloqueada (D-09) |
 
 ---

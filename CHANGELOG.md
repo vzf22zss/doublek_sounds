@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Documentação
+
+- Passo a passo para configurar o **Rekordbox ao vivo** ([docs/REKORDBOX.md](docs/REKORDBOX.md#3-ao-vivo-seguir-o-deck-master-do-rekordbox)), com imagem, como saber se está funcionando e o que fazer se não conectar. Resumo no guia para iniciantes e no guia completo.
+
 ## [0.3.18] - 2026-12-16
 
 ### Adicionado
