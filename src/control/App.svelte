@@ -9,6 +9,7 @@
   import Timeline from './Timeline.svelte';
   import RoteiroPanel from './RoteiroPanel.svelte';
   import { rt, toggleSound, attach as attachRoteiro, tick as roteiroTick, play as roteiroPlay, stop as roteiroStop, pause as roteiroPause, nudge as roteiroNudge, burst as roteiroBurst, ramp as roteiroRamp, cancelFx as roteiroCancelFx, rbAnlz, rbOsc } from './roteiro.svelte';
+  import { rkbxState, type RkbxStatus } from '../lib/rekordbox';
   import { saveRoteiros } from '../lib/roteiro';
   import { midi, keyOf, bindArmed, clearArmed, keyLabel, learnable, type MidiMsg } from './midi.svelte';
   import { Renderer } from '../render/renderer';
@@ -50,7 +51,7 @@
     'Hi-tech': [175, 220],
     Auto: [80, 220],
   };
-  const DEFAULTS = { device: '', channel: 0, gain: 1, gate: 0.003, sens: 1.4, range: 'Psy', lock: false, needClick: true, monitor: 1, dropThr: 0.35, oscOn: false, oscPort: 9000, oscLan: false, remoteOn: false, remotePort: 8008, remoteLan: false, musicDir: '', spoutName: 'DoubleK Visuals', recSize: 'NATIVO' as Size };
+  const DEFAULTS = { device: '', channel: 0, gain: 1, gate: 0.003, sens: 1.4, range: 'Psy', lock: false, needClick: true, monitor: 1, dropThr: 0.35, oscOn: false, oscPort: 9000, oscLan: false, rkbx: false, remoteOn: false, remotePort: 8008, remoteLan: false, musicDir: '', spoutName: 'DoubleK Visuals', recSize: 'NATIVO' as Size };
   const TABS = ['Áudio', 'Logo', 'Fundo', 'Efeitos', 'Saída', 'Roteiro'] as const;
 
   const load = () => storeLoad('doublek.settings', (r) => shaped(r, DEFAULTS), () => ({ ...DEFAULTS }));
@@ -421,6 +422,7 @@
     status: (m) => (status = m),
     listen: () => listen(),
     range: () => RANGES[s.range] ?? RANGES.Auto,
+    readRekordbox: () => void rkbxToggle(true),
   });
   $effect(() => saveRoteiros($state.snapshot(rt.list)));
 
@@ -484,6 +486,7 @@
       if (!st) throw 'resposta vazia';
       osc = st;
     } catch (e) { osc = { ...OSC_OFF }; netErr(`OSC: status indisponível (${e})`); }
+    if (s.rkbx) await rkbxRefresh();
     commands.setNetwork('osc', osc.running);
   }
   async function oscToggle(on: boolean) {
@@ -492,11 +495,31 @@
       if (on && !(Number.isInteger(s.oscPort) && s.oscPort >= 1 && s.oscPort <= 65535)) throw 'Porta OSC de 1 a 65535';
       if (on) await invoke('osc_start', { bind: s.oscLan ? '0.0.0.0' : '127.0.0.1', port: s.oscPort });
       else await invoke('osc_stop');
-      s.oscOn = on;
-    } catch (e) { oscErr = String(e); s.oscOn = false; }
+    } catch (e) { oscErr = String(e); }
     await oscRefresh();
+    s.oscOn = osc.running; // vale o que está ligado: dois pedidos juntos ao abrir (o seu e o da entrada Rekordbox) não desligam
+    await rkbxSync(osc.running);
     log(oscErr ? 'warn' : 'info', oscErr ? 'OSC: ' + oscErr : osc.running ? `OSC ligado em ${osc.bind}` : 'OSC desligado');
   }
+  // ---------- rkbx_link embutido: lê o deck master do Rekordbox e manda para o OSC acima, que liga antes dele ----------
+  let rkbx = $state<RkbxStatus>({ state: 'off', version: '', lines: [] });
+  let rkbxErr = $state('');
+  const rkbxInfo = $derived(rkbxErr ? { text: rkbxErr, warn: true } : rkbxState(rkbx));
+  async function rkbxRefresh() {
+    try { rkbx = await invoke<RkbxStatus>('rkbx_status'); } catch (e) { rkbxErr = String(e); }
+  }
+  async function rkbxSync(oscUp: boolean) {
+    rkbxErr = '';
+    try { await (s.rkbx && oscUp ? invoke('rkbx_start', { port: s.oscPort }) : invoke('rkbx_stop')); } catch (e) { rkbxErr = String(e); }
+    if (rkbxErr) log('warn', 'Rekordbox: ' + rkbxErr);
+    await rkbxRefresh();
+  }
+  async function rkbxToggle(on: boolean) {
+    if (on && s.rkbx && rkbx.state === 'running') return; // já está lendo
+    s.rkbx = on;
+    await (on && !osc.running ? oscToggle(true) : rkbxSync(osc.running));
+  }
+
   // ao abrir (ou ao recarregar a janela com o servidor já rodando): adota o que está ligado; religa sozinho só no
   // localhost — abrir para a rede local sempre exige o clique
   oscRefresh().then(() => { if (!osc.running && s.oscOn) { if (s.oscLan) s.oscOn = false; else oscToggle(true); } });
@@ -839,7 +862,7 @@
     <div class="brand">DOUBLEK</div>
 
     <div class="group">
-      <select bind:value={s.device} title="Entrada de áudio">
+      <select bind:value={s.device} title="Entrada de áudio" onchange={(e) => { if (e.currentTarget.value === RB) rkbxToggle(true); }}>
         <option value="">Entrada padrão do Windows</option>
         <option value={RB}>Rekordbox ao vivo (sem microfone)</option>
         {#each devices as d}<option value={d}>{d}</option>{/each}
@@ -938,9 +961,15 @@
 
     <div class="tabBody">
       {#if tab === 'Áudio'}
+        <h2>Rekordbox ao vivo</h2>
+        <label class="check">
+          <input type="checkbox" checked={s.rkbx} onchange={(e) => rkbxToggle(e.currentTarget.checked)} />
+          <span>Ler o Rekordbox <small>faixa, posição e BPM do deck master, com o Rekordbox neste computador</small></span>
+        </label>
+        {#if s.rkbx}<p class="keys rkbx" class:warnTxt={rkbxInfo.warn}>{rkbxInfo.text}</p>{/if}
+        <p class="keys">Usa o rkbx_link, de grufkork (GPL-3.0, github.com/grufkork/rkbx_link), que já vem com o DoubleK.</p>
         {#if s.device === RB}
-          <h2>Rekordbox ao vivo</h2>
-          <p class="keys">O DoubleK segue o deck master pelo rkbx_link (OSC na porta {s.oscPort}), sem microfone: lê a waveform que o Rekordbox analisou e, se achar o arquivo da música, analisa o próprio arquivo em silêncio. Abra o DoubleK antes do rkbx_link.</p>
+          <p class="keys">Sem microfone: o DoubleK segue o deck master, lê a waveform que o Rekordbox analisou e, se achar o arquivo da música, analisa o próprio arquivo em silêncio.</p>
           <label class="field">Pastas das músicas <input bind:value={s.musicDir} placeholder="Música, Downloads, Área de Trabalho, Documentos" onchange={listen} /></label>
           <p class="keys">Opcional. Várias pastas: separe com ;. Vazio = as pastas comuns do Windows.</p>
         {/if}

@@ -587,6 +587,56 @@ fn spout_status(engine: State<Engine>) -> spout::Status {
     engine.spout.lock().unwrap().as_ref().map(|s| s.status()).unwrap_or_default()
 }
 
+// ---------- rkbx_link embutido: lê o deck master do Rekordbox e manda para o OSC do app ----------
+
+enum Rkbx {
+    Own(doublek_lib::rkbx::Reader),
+    External, // o DJ já tinha um rkbx_link aberto: usa esse
+}
+
+static RKBX: Mutex<Option<Rkbx>> = Mutex::new(None);
+
+#[derive(Serialize)]
+struct RkbxStatus {
+    state: &'static str, // "off" | "external" | "running" | "exited"
+    version: String,     // versão do Rekordbox que ele está lendo
+    lines: Vec<String>,  // últimas linhas dele, a mais nova no fim
+}
+
+/// Abre o rkbx_link embutido, escondido, mandando para a porta do OSC do app. Já aberto por nós = abre de novo: ele só
+/// conta a faixa e o BPM quando mudam, então um processo novo é o que conta a faixa atual.
+#[tauri::command(async)]
+fn rkbx_start(app: AppHandle, port: u16) -> Result<(), String> {
+    let mut cur = RKBX.lock().unwrap();
+    if let Some(Rkbx::Own(r)) = cur.take() {
+        r.stop();
+    }
+    if doublek_lib::rkbx::already_open() {
+        *cur = Some(Rkbx::External);
+        return Ok(());
+    }
+    let res = app.path().resource_dir().map_err(|e| e.to_string())?.join("rkbx");
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("rkbx");
+    *cur = Some(Rkbx::Own(doublek_lib::rkbx::Reader::start(&res, &dir, &doublek_lib::rkbx::programs_dir(), port)?));
+    Ok(())
+}
+
+#[tauri::command(async)]
+fn rkbx_stop() {
+    if let Some(Rkbx::Own(r)) = RKBX.lock().unwrap().take() {
+        r.stop();
+    }
+}
+
+#[tauri::command(async)]
+fn rkbx_status() -> RkbxStatus {
+    match &mut *RKBX.lock().unwrap() {
+        None => RkbxStatus { state: "off", version: String::new(), lines: vec![] },
+        Some(Rkbx::External) => RkbxStatus { state: "external", version: String::new(), lines: vec![] },
+        Some(Rkbx::Own(r)) => RkbxStatus { state: if r.running() { "running" } else { "exited" }, version: r.version.clone(), lines: r.lines() },
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -638,6 +688,9 @@ fn main() {
             osc_start,
             osc_stop,
             osc_status,
+            rkbx_start,
+            rkbx_stop,
+            rkbx_status,
             remote_start,
             remote_stop,
             remote_status,

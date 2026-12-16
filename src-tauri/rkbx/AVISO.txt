@@ -1,0 +1,23 @@
+rkbx_link 1.2.0, de grufkork
+https://github.com/grufkork/rkbx_link
+
+O DoubleK Visuals traz este programa pronto para ler do Rekordbox a faixa, a
+posição e o BPM do deck master. Ele roda como um processo separado e manda os
+dados por OSC; nenhum código dele faz parte do DoubleK Visuals.
+
+Licença: GNU General Public License, versão 3 (arquivo LICENSE nesta pasta).
+Sem garantia de nenhum tipo.
+
+Código-fonte desta versão:
+https://github.com/grufkork/rkbx_link/tree/v1.2.0
+
+Arquivos:
+- rkbx_link.exe: o executável oficial, sem alteração (rkbx_link_win.zip da
+  release v1.2.0).
+  SHA-256 33b0df147550b447342f93feb48e91254768b26618cdc3d582dfb39ab4108b6d
+- offsets: arquivo MODIFICADO. Ao original (Rekordbox 7.2.2) foi acrescentado o
+  bloco do Rekordbox 6.8.8 em 2026-12-14. O acréscimo não é do autor do
+  rkbx_link e não tem suporte dele.
+
+Para outras versões do Rekordbox, veja a licença do autor:
+https://3gg.se/products/rkbx_link

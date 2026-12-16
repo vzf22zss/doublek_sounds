@@ -45,6 +45,9 @@
         "language": "pt-BR"
       }
     },
+    "resources": [
+      "rkbx/*"
+    ],
     "createUpdaterArtifacts": true
   },
   "plugins": {

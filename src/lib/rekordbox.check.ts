@@ -1,6 +1,6 @@
 // node src/lib/rekordbox.check.ts — coleção XML do Rekordbox → grade e pontos do roteiro.
 import assert from 'node:assert/strict';
-import { cuesOf, gridOf, locationToPath, matchLive, mergeRbCues, parseCollection, phraseCues, rkbxMsg, roteiroOf, search, unescape, type RbTrack } from './rekordbox.ts';
+import { cuesOf, gridOf, locationToPath, matchLive, mergeRbCues, parseCollection, phraseCues, rkbxMsg, rkbxState, roteiroOf, search, unescape, type RbTrack } from './rekordbox.ts';
 import { beatAt, cueLabel, sanitizeRoteiro, timeAt } from './roteiro.ts';
 
 const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
@@ -157,5 +157,19 @@ assert.equal(matchLive(list, 'peyote & cia', '', c), rp, 'sem artista, sem caixa
 assert.equal(matchLive(list, 'Muda', 'X', null), rmu, 'sem a coleção: pelo nome padrão; roteiro sem rb não conta');
 assert.equal(matchLive(list, 'Muda', 'Outro', c), null);
 assert.equal(matchLive(list, '', 'X', c), null);
+
+// ---------- estado do rkbx_link embutido (linhas reais do 1.2.0) ----------
+const rk = (lines: string[], state = 'running') => rkbxState({ state, version: '6.8.8', lines } as never);
+const abriu = ['[App]  Targeting Rekordbox version: 6.8.8', '[BeatKeeper]  Looking for Rekordbox...'];
+const ligado = [...abriu, '[BeatKeeper]  Connected to Rekordbox!', '[OSC]  Sending 127.0.0.1:56364 -> 127.0.0.1:9000'];
+assert.match(rk(abriu).text, /^Abrindo/);
+assert.match(rk([...abriu, '[BeatKeeper]  Rekordbox process not found!']).text, /^Esperando o Rekordbox/);
+assert.deepEqual(rk(ligado), { text: 'Conectado ao Rekordbox 6.8.8.', warn: false }, 'linha que não interessa depois não esconde o estado');
+const caiu = [...ligado, '[BeatKeeper]  Read memory failed: x', '[BeatKeeper]      Try the following:', '[BeatKeeper]  Connection to Rekordbox lost', '[BeatKeeper]  Reconnecting in 3s...'];
+assert.match(rk(caiu).text, /fechou ou parou/);
+assert.match(rk([...caiu, '[BeatKeeper]  Connected to Rekordbox!']).text, /^Conectado/, 'reconectou');
+assert.match(rk([...abriu, '[BeatKeeper]  Read memory failed: x', '[BeatKeeper]      - Update the offsets and program']).text, /carregue uma faixa.*6\.8\.8/);
+assert.match(rk(['[App]  Offsets for Rekordbox version 7.3.0 not available'], 'exited').text, /7\.3\.0 not available/);
+assert.ok(rk([], 'exited').warn && rk([], 'off').warn && !rk([], 'external').warn);
 
 console.log('rekordbox: ok');

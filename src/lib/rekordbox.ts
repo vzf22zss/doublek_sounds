@@ -208,6 +208,29 @@ export function rkbxMsg(addr: string, args: OscArg[] = []): RbLiveMsg | null {
   return m && a?.t === 's' && typeof a.v === 'string' ? { [m[1]]: a.v.slice(0, 200) } : null;
 }
 
+/** Estado do rkbx_link embutido (comando `rkbx_status`); `lines` = últimas linhas dele, a mais nova no fim. */
+export type RkbxStatus = { state: 'off' | 'external' | 'running' | 'exited'; version: string; lines: string[] };
+
+/** O que a linha do rkbx_link quer dizer para o DJ. Vale a mais nova que estiver aqui. */
+const RKBX_SAYS: [string, (v: string) => string, boolean][] = [
+  ['Connected to Rekordbox!', (v) => `Conectado ao Rekordbox ${v}.`, false],
+  ['Rekordbox process not found', () => 'Esperando o Rekordbox abrir…', false],
+  ['Snapshot failed', () => 'Esperando o Rekordbox abrir…', false],
+  ['Connection to Rekordbox lost', () => 'O Rekordbox fechou ou parou de responder. Tentando de novo a cada 3 s…', true],
+  ['Read memory failed', (v) => `Rekordbox aberto, mas sem leitura: carregue uma faixa em cada deck e confira se a versão aberta é a ${v}.`, true],
+  ['Failed to start module OSC', () => 'O leitor não conseguiu mandar os dados para o DoubleK. Desmarque e marque a caixa.', true],
+];
+export function rkbxState(st: RkbxStatus): { text: string; warn: boolean } {
+  if (st.state === 'off') return { text: 'Leitor parado: ligue o OSC (aba Saída).', warn: true };
+  if (st.state === 'external') return { text: 'Usando o rkbx_link que já estava aberto (ele precisa mandar para a porta do OSC do DoubleK). Para usar o embutido, feche-o, desmarque e marque a caixa.', warn: false };
+  if (st.state === 'exited') return { text: `O leitor fechou sozinho. Desmarque e marque a caixa para abrir de novo.${st.lines.length ? ` Última mensagem: ${st.lines.at(-1)}` : ''}`, warn: true };
+  for (const l of [...st.lines].reverse()) {
+    const hit = RKBX_SAYS.find(([k]) => l.includes(k));
+    if (hit) return { text: hit[1](st.version), warn: hit[2] };
+  }
+  return { text: 'Abrindo o leitor do Rekordbox…', warn: false };
+}
+
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
 
 /**

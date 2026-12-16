@@ -1,7 +1,7 @@
 <script lang="ts">
   // Aba Roteiro: escolher/criar roteiro, grade (BPM, 1º tempo), quem toca, modo e o ponto selecionado.
   import { invoke } from '@tauri-apps/api/core';
-  import { rt, current, selectedCue, create, open, remove, load, replaceTrack, exportFile, importFile, addCue, deleteCue, setMode, rb, rbCollection, rbTrackOf, openRekordbox, createFromRekordbox, pullRekordbox, rbAnlz, addPhraseCues } from './roteiro.svelte';
+  import { rt, current, selectedCue, create, open, remove, load, replaceTrack, exportFile, importFile, addCue, deleteCue, setMode, rb, rbCollection, rbTrackOf, openRekordbox, createFromRekordbox, pullRekordbox, rbAnlz, addPhraseCues, followRekordbox } from './roteiro.svelte';
   import { search } from '../lib/rekordbox';
   import { barLabel, bpmLabel, FX_NAMES, KIND_NAMES, KNOBS, newCue, nudgeGrid, type CueKind } from '../lib/roteiro';
   import { listVideos } from '../lib/assets';
@@ -93,9 +93,9 @@
     <div class="seg three">
       <button class:on={rt.source === 'app'} onclick={() => (rt.source = 'app')} disabled={rt.running}>O app<small>toca o arquivo</small></button>
       <button class:on={rt.source === 'dj'} onclick={() => (rt.source = 'dj')} disabled={rt.running}>O DJ (GO)<small>segue o BPM ao vivo</small></button>
-      <button class:on={rt.source === 'rb'} onclick={() => (rt.source = 'rb')} disabled={rt.running} title="O Rekordbox toca: o rkbx_link manda por OSC a posição e a faixa do deck master; o roteiro segue a posição e troca sozinho com a faixa (docs/REKORDBOX.md)">Rekordbox<small>deck master</small></button>
+      <button class:on={rt.source === 'rb'} onclick={followRekordbox} disabled={rt.running} title="O Rekordbox toca: o roteiro segue a posição do deck master e troca sozinho com a faixa. Liga o leitor do Rekordbox (aba Áudio).">Rekordbox<small>deck master</small></button>
     </div>
-    {#if rt.source === 'rb'}<p class="keys">{rt.rbLive ? `No master: ${rt.rbLive}` : 'Esperando o rkbx_link (OSC ligado na aba Saída, rkbx_link mandando para a porta dele).'}</p>{/if}
+    {#if rt.source === 'rb'}<p class="keys">{rt.rbLive ? `No master: ${rt.rbLive}` : 'Esperando o deck master: dê play no Rekordbox. O estado do leitor está na aba Áudio.'}</p>{/if}
     {#if rt.source === 'app'}
       <select class="wide" bind:value={() => rt.output, (o) => { rt.output = o; if (r) load(r); }} title="Saída de áudio do app" disabled={rt.running}>
         <option value="">Saída padrão do Windows</option>

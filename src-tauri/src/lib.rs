@@ -9,6 +9,7 @@ pub mod rblive;
 pub mod rec;
 pub mod rekordbox;
 pub mod remote;
+pub mod rkbx;
 pub mod spout;
 pub mod synth;
 pub mod track;

@@ -42,9 +42,16 @@ type Ctx = {
   status(s: string): void;
   listen(): void;                 // volta para a entrada ao vivo (para o arquivo)
   range(): [number, number];
+  readRekordbox(): void;          // liga o leitor do deck master (rkbx_link embutido) e o OSC
 };
 let ctx: Ctx;
 export const attach = (c: Ctx) => (ctx = c);
+
+/** Quem toca a música = Rekordbox: já liga o leitor do deck master. */
+export function followRekordbox() {
+  rt.source = 'rb';
+  ctx.readRekordbox();
+}
 
 // ---------- arquivo / análise ----------
 // waveform de 3 bandas e frases do Rekordbox para a música aberta ($state.raw: dezenas de milhares de pontos)
@@ -404,7 +411,7 @@ export async function play() {
   if (!r.bpm) return ctx.status('Este roteiro ainda não tem BPM.');
   if (!rt.running) base = lookOf($state.snapshot(ctx.vs()) as Visual);
   if (rt.source === 'rb') {
-    if (!liveFresh()) return ctx.status('Rekordbox: nenhuma posição do deck master chegou. Ligue o OSC (aba Saída) e aponte o rkbx_link para a porta dele.');
+    if (!liveFresh()) return ctx.status('Rekordbox: nenhuma posição do deck master chegou. Dê play no deck master e confira o leitor do Rekordbox na aba Áudio.');
     rt.cursor = beatAt(r, livePos());
     begin(r, rt.cursor);
   } else if (rt.source === 'app') {

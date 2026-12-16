@@ -37,6 +37,11 @@ async function finish(code) {
 setTimeout(() => { console.log('TEMPO ESGOTADO (40 min)'); R.ok('geral', 'smoke terminou no tempo', false); finish(2); }, 40 * 60000).unref();
 
 const RB_APPDATA = path.join(OUT, 'rb-appdata');
+// pasta de programas falsa: sem Rekordbox nela, o leitor embutido não abre e não se mistura com o OSC simulado
+const RB_PROGRAMS = path.join(OUT, 'rb-programs');
+fs.rmSync(RB_PROGRAMS, { recursive: true, force: true });
+let rkbxLeft = false;
+const rkbxPids = () => execFileSync('tasklist', ['/FI', 'IMAGENAME eq rkbx_link.exe', '/NH', '/FO', 'CSV'], { encoding: 'utf8' }).split('\n').filter((l) => l.startsWith('"rkbx_link')).map((l) => +l.split('","')[1]);
 
 /** ANLZ sintético no formato do Rekordbox (big-endian, PMAI + tags; djl-analysis.deepsymmetry.org): PPTH, PQTZ, PWV7, PSSI mascarado. */
 function anlzFile(tags) {
@@ -82,7 +87,7 @@ async function session(current, M) {
   };
   console.log(`\n== ${current} ==`);
   // bloco rekordbox: APPDATA só para achar a pasta USBANLZ de teste (rekordbox::default_root lê a variável)
-  app = await launchApp({ exe: arg('exe'), env: current === 'rekordbox' ? { APPDATA: RB_APPDATA } : {} });
+  app = await launchApp({ exe: arg('exe'), env: current === 'rekordbox' ? { APPDATA: RB_APPDATA, ProgramW6432: RB_PROGRAMS } : {} });
   console.log(`exe: ${app.exe} · pasta isolada: ${app.dir} · porta ${app.port}`);
   const c = await app.pageFor('control.html');
   if (!c) throw new Error('janela de controle não apareceu');
@@ -618,7 +623,25 @@ async function session(current, M) {
     const paused = await until(async () => !/REKORDBOX/.test(await c.evaluate(() => document.querySelector('.tempo .tstate span')?.textContent ?? '')), 3000, 100);
     R.ok('rekordbox', 'sem microfone: deck parado → sai do relógio do Rekordbox', !!paused);
     u.close();
-    await tab('Saída'); await click('Desligar OSC'); await wait(300); await tab('Roteiro');
+    // leitor embutido (rkbx_link): a fonte "Rekordbox" já marcou a caixa; sem Rekordbox instalado ele só explica
+    await tab('Áudio');
+    const rkTxt = () => c.evaluate(() => document.querySelector('.rkbx')?.textContent ?? '');
+    if (!rkbxPids().length) R.ok('rekordbox', 'leitor embutido sem Rekordbox instalado: diz o motivo', /Não achei o Rekordbox instalado.*7\.2\.2 e 6\.8\.8/.test(await rkTxt()), await rkTxt());
+    if (rkbxPids().length) R.skip('rekordbox', 'leitor embutido abre e fecha com o app', 'já há um rkbx_link aberto neste computador: feche-o');
+    else {
+      fs.mkdirSync(path.join(RB_PROGRAMS, 'Pioneer', 'rekordbox 6.8.8'), { recursive: true });
+      const box = () => c.evaluate(() => [...document.querySelectorAll('label.check')].find((l) => /Ler o Rekordbox/.test(l.textContent)).querySelector('input').click());
+      await box(); await wait(1500); await box();
+      const up = await until(async () => rkbxPids().length === 1 && /Conectado ao Rekordbox 6\.8\.8|Esperando o Rekordbox|carregue uma faixa/.test(await rkTxt()), 15000);
+      R.ok('rekordbox', 'leitor embutido no ar, com o estado na tela', !!up, `${rkbxPids().length} processo(s) · ${await rkTxt()}`);
+      await c.screenshot({ path: path.join(OUT, 'rekordbox-leitor.png') });
+      await tab('Saída'); await click('Desligar OSC');
+      R.ok('rekordbox', 'OSC desligado → o leitor fecha', !!(await until(async () => !rkbxPids().length, 5000)));
+      await click('Ligar OSC');
+      R.ok('rekordbox', 'OSC ligado de novo → o leitor volta', !!(await until(async () => rkbxPids().length === 1, 10000)));
+      rkbxLeft = true; // o fim da sessão mata o app à força: o leitor tem de morrer junto
+    }
+    if (!rkbxLeft) { await tab('Saída'); await click('Desligar OSC'); } await wait(300); await tab('Roteiro');
     const all = await c.evaluate(() => JSON.parse(localStorage.getItem('doublek.roteiros')).data.map((r) => r.track));
     for (const id of new Set(all)) await inv('remove_track', { id }); // a pasta tracks é a do app instalado
   });
@@ -638,6 +661,11 @@ try {
   for (const name of BLOCKS) {
     if (!only.has(name)) continue;
     try { await session(name, M); } catch (e) { R.ok(name, 'abrir o exe e rodar o bloco', false, e.message); }
+    if (rkbxLeft) {
+      process.kill(app.child.pid); // só o app, à força e sem a árvore: quem mata o leitor é o Windows (Job Object)
+      R.ok(name, 'app morto à força → o leitor morre junto', !!(await until(async () => !rkbxPids().length, 5000, 100)));
+      rkbxLeft = false;
+    }
     if (app) { await app.close(); app = null; }
   }
 } catch (e) {
