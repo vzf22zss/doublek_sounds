@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.3.18] - 2026-12-16
+
 ### Adicionado
 
 - **O leitor do Rekordbox já vem com o DoubleK** ([docs/REKORDBOX.md](docs/REKORDBOX.md#3-ao-vivo-seguir-o-deck-master-do-rekordbox)): não precisa mais baixar, configurar nem abrir o rkbx_link. Marque **Ler o Rekordbox** (aba Áudio), ou escolha o Rekordbox como entrada ou no roteiro. O leitor abre escondido, fecha junto com o app e mostra na tela se está conectado ou o que falta. Aceita o Rekordbox **6.8.8 e 7.2.2**; para outra versão, o seu próprio rkbx_link continua funcionando. O rkbx_link é de grufkork, com licença GPL-3.0.
