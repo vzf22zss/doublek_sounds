@@ -96,7 +96,7 @@ for (const [k, [, lo, hi]] of Object.entries(KNOBS)) assert.deepEqual(OSC_PARAMS
 assert.equal((cmd(`${P}parameter/mandalaPetals`, [f(0.5)]) as { value: number }).value, 10);
 assert.equal((cmd(`${P}parameter/size`, [i(1)]) as { value: number }).value, 150); // inteiro 0/1 também vale
 // todo ajuste numérico do Visual tem faixa OSC ou está fora de propósito (chave nova não fica esquecida)
-const OUT = ['strobeDiv', 'renderScale', 'psyQuality', 'psyBudgetMs', 'offset', 'white'];
+const OUT = ['strobeDiv', 'renderScale', 'psyQuality', 'psyBudgetMs', 'offset', 'white', 'black'];
 for (const [k, v] of Object.entries(VISUAL)) if (typeof v === 'number') assert.ok(k in OSC_PARAMS !== OUT.includes(k), `${k}: faixa OSC ou lista de fora`);
 
 console.log(`osc: ok (${ok.length + 8} válidos, ${bad.length + 1} recusas, ${Object.keys(OSC_PARAMS).length} ajustes)`);

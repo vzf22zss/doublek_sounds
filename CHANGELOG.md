@@ -14,6 +14,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - **Rekordbox ao vivo sem microfone** ([docs/REKORDBOX.md](docs/REKORDBOX.md)): nova entrada **Rekordbox ao vivo (sem microfone)**. O app segue o deck master e analisa em silêncio o próprio arquivo da música (achado nas **Pastas das músicas**, aba Áudio) ou a waveform que o Rekordbox desenhou. Kick, DROP e bandas reagem à música do master sem ouvir som nenhum; troca de master, loop, cue e pitch entram na hora.
 
+- **Remover fundo preto da logo** (aba Logo), com **Tolerância do preto**: logo em PNG ou JPG com fundo preto deixa de aparecer como um quadrado no telão. Funciona como a opção do fundo branco; o preto de dentro do desenho (contornos, miolo das letras) também fica transparente.
+
 ### Corrigido
 
 - Roteiro vindo do Rekordbox 6: a timeline ficava sem a waveform de 3 bandas e sem as frases, porque o Rekordbox 6 grava só o nome do arquivo na análise, sem a pasta. Agora a análise é achada também pelo nome.

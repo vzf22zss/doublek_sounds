@@ -204,7 +204,7 @@ const reason = (r: { ok: boolean; reason?: string }) => (r.ok ? '' : (r as any).
   assert.deepEqual(fromTarget({ id: 'v:chroma', min: 0, max: 40, step: 0.5 }, 64), { type: 'SET_PARAMETER', key: 'chroma', value: 20 });
   assert.deepEqual(fromTarget({ id: 'v:bgHue', min: -180, max: 180, step: 1 }, 0), { type: 'SET_PARAMETER', key: 'bgHue', value: -180 });
   assert.equal(fromTarget({ id: 'v:trail', label: 'Rastro' }, 64), null, 'knob sem faixa não vira comando');
-  for (const k of ['amount', 'glow', 'fxFlash', 'fxRings', 'trail', 'strobe', 'chroma', 'bgPulse', 'fxShake', 'bgHue', 'white', 'wave', 'videoSpeed', 'trailZoom',
+  for (const k of ['amount', 'glow', 'fxFlash', 'fxRings', 'trail', 'strobe', 'chroma', 'bgPulse', 'fxShake', 'bgHue', 'white', 'black', 'wave', 'videoSpeed', 'trailZoom',
     'trailRot', 'size', 'renderScale', 'rel', 'offset', 'fxVig', 'fxScan', 'fxRadial', 'fxGrain', 'fxBars', 'dropFade', 'bgOpacity', 'bgFlash', 'bgDim', 'bgBlur', 'bgAngle'])
     assert.equal(validate(fromTarget({ id: 'v:' + k, min: 0, max: 1 }, 127)), null, k);
   assert.equal(fromTarget({ id: 'x:qualquer' }), null);

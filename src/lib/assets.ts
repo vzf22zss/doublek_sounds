@@ -1,5 +1,5 @@
 // Logo e foto de fundo ficam no IndexedDB (as duas janelas têm a mesma origem, então compartilham).
-// O processamento pesado (tirar o branco, borrar o glow, borrar o fundo) roda uma vez por troca, não por quadro.
+// O processamento pesado (tirar o fundo branco/preto, borrar o glow, borrar o fundo) roda uma vez por troca, não por quadro.
 import type { Visual } from './settings';
 import { load, save } from './store.ts';
 import { barDelayMs, entryTarget, loopWindow, toRelease, videoInfo, wrapTarget, type VideoInfo } from './videoloop.ts';
@@ -71,20 +71,43 @@ export const LOGO_PAD = 0.25; // margem em volta da logo para o glow caber
 
 export type Prepared = { image: HTMLCanvasElement; glow?: HTMLCanvasElement; aspect: number };
 
+/** Tira o fundo branco e/ou preto da logo (pixels RGBA, no lugar). Vale na imagem toda, não só na borda: o preto/branco
+ *  de dentro do desenho (miolo das letras, contornos) também fica transparente. */
+export function cutBackground(p: Uint8ClampedArray | number[], v: Pick<Visual, 'rmWhite' | 'white' | 'rmBlack' | 'black'>) {
+  if (v.rmWhite) {
+    // mesmo critério do app antigo: some o branco e suaviza a borda
+    const t = v.white;
+    for (let i = 0; i < p.length; i += 4) {
+      const m = Math.min(p[i], p[i + 1], p[i + 2]);
+      if (m >= t) p[i + 3] = 0;
+      else if (m >= t - 25) p[i + 3] = Math.round((p[i + 3] * (t - m)) / 25);
+    }
+  }
+  if (v.rmBlack) {
+    // o canal mais forte decide (roxo/azul escuro não é preto); na faixa de transição a cor é clareada na mesma
+    // proporção em que fica transparente, senão sobra um contorno escuro sobre fundo claro
+    const t = v.black;
+    for (let i = 0; i < p.length; i += 4) {
+      const m = Math.max(p[i], p[i + 1], p[i + 2]);
+      if (m <= t) p[i + 3] = 0;
+      else if (m < t + 40) {
+        const a = (m - t) / 40, g = Math.min(1 / a, 255 / m);
+        for (let c = 0; c < 3; c++) p[i + c] = Math.round(p[i + c] * g);
+        p[i + 3] = Math.round(p[i + 3] * a);
+      }
+    }
+  }
+}
+
 async function prepareLogo(v: Visual, onBad?: () => void): Promise<Prepared> {
   const img = (await imageFrom(await getAsset('logo'), DEFAULT_LOGO, onBad))!;
   const s = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
   const w = Math.round(img.naturalWidth * s), h = Math.round(img.naturalHeight * s);
   const [c, x] = canvas(Math.round(w * (1 + 2 * LOGO_PAD)), Math.round(h * (1 + 2 * LOGO_PAD)));
   x.drawImage(img, w * LOGO_PAD, h * LOGO_PAD, w, h);
-  if (v.rmWhite) {
-    // mesmo critério do app antigo: some o branco e suaviza a borda
-    const d = x.getImageData(0, 0, c.width, c.height), p = d.data, t = v.white;
-    for (let i = 0; i < p.length; i += 4) {
-      const m = Math.min(p[i], p[i + 1], p[i + 2]);
-      if (m >= t) p[i + 3] = 0;
-      else if (m >= t - 25) p[i + 3] = Math.round((p[i + 3] * (t - m)) / 25);
-    }
+  if (v.rmWhite || v.rmBlack) {
+    const d = x.getImageData(0, 0, c.width, c.height);
+    cutBackground(d.data, v);
     x.putImageData(d, 0, 0);
   }
   const [g, gx] = canvas(c.width, c.height);
@@ -360,7 +383,7 @@ export function assetSync(r: { setLogo(p: Prepared): void; setBg(p: Prepared | n
     o.onVideoFail?.(`Vídeo de fundo "${name}" ${why}: o telão voltou para a foto/cor.`);
   };
   return async (v: Visual, force = false) => {
-    const lk = `${v.rmWhite}|${v.white}`, bk = `${v.bgBlur}`;
+    const lk = `${v.rmWhite}|${v.white}|${v.rmBlack}|${v.black}`, bk = `${v.bgBlur}`;
     const doLogo = force || lk !== logoKey, doBg = force || bk !== bgKey;
     logoKey = lk; bgKey = bk;
     if (force) bgImg = null;

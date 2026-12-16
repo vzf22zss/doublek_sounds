@@ -269,9 +269,12 @@ e a faixa não é Auto.
 ![Aba Logo](img/aba-logo.png)
 
 1. Aba **Logo** → **Escolher logo**. Escolha um PNG com fundo transparente (o ideal) ou um
-   JPG/PNG com fundo branco.
+   JPG/PNG com fundo branco ou preto.
 2. Se o fundo for branco, marque **Remover fundo branco da logo** e ajuste a
-   **Tolerância do branco** até sumir o fundo sem comer a logo.
+   **Tolerância do branco** até sumir o fundo sem comer a logo. Se o fundo for preto, marque
+   **Remover fundo preto da logo** e ajuste a **Tolerância do preto** (de 0 a 100, padrão 24):
+   aumente se sobrar mancha do fundo, diminua se sumirem partes escuras da logo. O preto (ou
+   branco) de dentro do desenho, como contornos e o miolo das letras, também fica transparente.
 3. **Cor do brilho:** a cor do glow em volta da logo. Ela também vira a cor de destaque da
    janela de controle.
 4. **Cores da logo** (o jeito rápido): o app analisa a logo e acerta tudo de uma vez. A cor
@@ -304,7 +307,7 @@ Pulso, Brilho e Aberração têm o seletor da fonte e a régua **faixa** (seçã
 
 > A logo fica salva dentro do app. Pode apagar ou mover o arquivo original depois.
 >
-> **Na pausa**, a **Sensibilidade do silêncio** e o recorte do fundo branco são ajustes da máquina:
+> **Na pausa**, a **Sensibilidade do silêncio** e o recorte do fundo branco ou preto são ajustes da máquina:
 > não mudam quando você troca de cena.
 
 ---
@@ -679,7 +682,7 @@ roteiros, MIDI), use **Salvar show**, logo abaixo.
 
 > O que **não** entra na cena: offset e "Pulsar pelo relógio do beat", resolução de render,
 > qualidade e interruptor do Psy Engine, solo de camada, modo seguro, **Na pausa** e a
-> sensibilidade do silêncio, recorte do fundo branco da logo, limite de flashes, blackout e só logo.
+> sensibilidade do silêncio, recorte do fundo branco ou preto da logo, limite de flashes, blackout e só logo.
 > São ajustes do lugar e da operação, não do visual.
 
 ### Bancos de cenas

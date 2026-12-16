@@ -15,7 +15,7 @@ const OSC_MACROS: readonly MacroId[] = ['BUILD_UP', 'DROP', 'CHAOS', 'RESET'];
 /**
  * Faixa [mín, máx, passo] de cada ajuste que `/parameter/{chave}` aceita (0–1 → mín–máx). Vem do KNOBS do roteiro
  * e, para o resto, dos sliders da tela. Fora daqui (de propósito): strobeDiv (só 1/2/4) e os ajustes de operação
- * (renderScale, psyQuality, psyBudgetMs, offset, white), que não mudam no meio do set por um fader de rede.
+ * (renderScale, psyQuality, psyBudgetMs, offset, white, black), que não mudam no meio do set por um fader de rede.
  */
 export const OSC_PARAMS: Record<string, [number, number, number]> = {
   ...Object.fromEntries(Object.entries(KNOBS).map(([k, [, lo, hi]]) => [k, [lo, hi, 0.001]])),

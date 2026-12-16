@@ -16,7 +16,7 @@ export type DropTarget = 'fxFlash' | 'fxRings' | 'fxBars' | 'fxRadial' | 'trail'
 
 export const VISUAL = {
   // logo
-  size: 40, amount: 0.45, chroma: 0, glow: 0.6, color: '#7c5cff', rmWhite: false, white: 230,
+  size: 40, amount: 0.45, chroma: 0, glow: 0.6, color: '#7c5cff', rmWhite: false, white: 230, rmBlack: false, black: 24,
   // reação
   rel: 0.12, wave: 0.8, predict: true, offset: -40,
   // na pausa (sem kick, nível abaixo de pauseThr): parar, respirar ou seguir o beat (o pulso previsto de antes da Onda 10;
@@ -105,7 +105,7 @@ export function saveVisual(v: Visual) {
 
 // ---------- cenas ----------
 // Uma cena é o "visual" sem os ajustes de operação (sincronia, desempenho, blackout, recorte da logo).
-const NOT_IN_SCENE = ['renderScale', 'psyQuality', 'psyAuto', 'psyBudgetMs', 'psySafe', 'layerSolo', 'fxSafe', 'offset', 'predict', 'pause', 'pauseThr', 'rbWeight', 'blackout', 'logoOnly', 'rmWhite', 'white', 'react', 'safeFlash'] as const;
+const NOT_IN_SCENE = ['renderScale', 'psyQuality', 'psyAuto', 'psyBudgetMs', 'psySafe', 'layerSolo', 'fxSafe', 'offset', 'predict', 'pause', 'pauseThr', 'rbWeight', 'blackout', 'logoOnly', 'rmWhite', 'white', 'rmBlack', 'black', 'react', 'safeFlash'] as const;
 export type Look = Omit<Visual, (typeof NOT_IN_SCENE)[number]>;
 export type Scene = { name: string; look: Look } | null;
 

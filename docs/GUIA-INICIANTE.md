@@ -130,7 +130,8 @@ elas na tela.
 ### Passo 3 — Colocar a sua logo (2 min)
 
 1. Aba **Logo** → **Escolher logo**. Um PNG com fundo transparente é o ideal.
-2. Se a logo tiver fundo branco, marque **Remover fundo branco da logo**.
+2. Se a logo tiver fundo branco, marque **Remover fundo branco da logo**. Se for
+   preto, marque **Remover fundo preto da logo**.
 3. Clique em **Cores da logo**: o app pega as cores dela e ajusta o brilho e o fundo para
    combinar.
 

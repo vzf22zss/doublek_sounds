@@ -1027,6 +1027,13 @@
         {#if vs.rmWhite}
           <Slider label="Tolerância do branco" bind:value={vs.white} learn="white" min={200} max={254} step={1} def={VISUAL.white} />
         {/if}
+        <label class="check">
+          <input type="checkbox" bind:checked={vs.rmBlack} />
+          <span>Remover fundo preto da logo</span>
+        </label>
+        {#if vs.rmBlack}
+          <Slider label="Tolerância do preto" bind:value={vs.black} learn="black" min={0} max={100} step={1} def={VISUAL.black} />
+        {/if}
         <h2>Reação</h2>
         <p class="keys">O seletor ao lado de cada efeito escolhe o que no som o move: Auto (kick, ou a onda sem kick), Kick, Sub, Bass, Mid, Hats, Beat, Compasso ou LFO.</p>
         <Slider label="Duração do pulso" bind:value={vs.rel} learn="rel" min={0.03} max={0.5} step={0.01} def={VISUAL.rel} fmt={(v) => v.toFixed(2) + ' s'} />
