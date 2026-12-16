@@ -915,23 +915,22 @@ com o **GO**:
 4. Errou o GO? **‹ ›** corrigem 1 beat e **« »** corrigem 1 compasso (teclas **, .** e **; '**).
 
 **O Rekordbox toca** (*Rekordbox · deck master*). Sem GO: o roteiro anda na posição do deck
-master do Rekordbox, com o pitch, os loops e os saltos do DJ. Precisa do **rkbx_link**, um
-programa à parte (e pago por versão do Rekordbox) que manda essa posição por OSC para o app.
-Como ligar está em [docs/REKORDBOX.md](REKORDBOX.md#3-ao-vivo-seguir-o-deck-master-do-rekordbox).
+master do Rekordbox, com o pitch, os loops e os saltos do DJ. Quem lê essa posição é o
+**rkbx_link**, que já vem com o DoubleK e aceita o **Rekordbox 6.8.8 e 7.2.2**. Detalhes em [docs/REKORDBOX.md](REKORDBOX.md#3-ao-vivo-seguir-o-deck-master-do-rekordbox).
 
-1. Ligue o **OSC** (aba Saída) e aponte o rkbx_link para a porta dele.
-2. Escolha **Rekordbox** em *Quem toca a música*. A linha de baixo mostra a faixa que está no master.
+1. Escolha **Rekordbox** em *Quem toca a música*. O leitor e o OSC ligam sozinhos.
+2. Dê play no deck master. A linha de baixo mostra a faixa que está no master.
 3. Clique em **▶ Seguir** (ou **G**). **⏸ Soltar** para de seguir.
 4. Quando o DJ troca a faixa do master, o app abre sozinho o roteiro dessa faixa e continua
    seguindo. Se a faixa nova não tem roteiro, o roteiro anterior para. Se o deck para, o roteiro espera.
 
-**Sem roteiro também funciona.** Com o rkbx_link mandando para o OSC do app e a entrada de
+**Sem roteiro também funciona.** Com **Ler o Rekordbox** marcada (aba **Áudio**) e a entrada de
 áudio ligada, a logo pulsa no **BPM do deck master** (o canto mostra **BPM · REKORDBOX**) sem
-subir nenhuma música no app. O roteiro só é preciso para ter pontos de cena. Abra o DoubleK
-**antes** do rkbx_link: ele só manda o BPM e o nome da faixa quando eles mudam.
+subir nenhuma música no app. O roteiro só é preciso para ter pontos de cena. A linha
+embaixo da caixa mostra se o app está conectado ao Rekordbox ou o que falta.
 
 **Sem microfone.** Se o Rekordbox roda neste mesmo notebook, escolha no topo a entrada
-**Rekordbox ao vivo (sem microfone)** e clique **Ouvir** (o OSC liga sozinho). O app não ouve
+**Rekordbox ao vivo (sem microfone)** e clique **Ouvir** (o leitor e o OSC ligam sozinhos). O app não ouve
 som nenhum: segue a posição do deck master e analisa, em silêncio, o **próprio arquivo da
 música** (se achar nas pastas das músicas) ou a **waveform que o Rekordbox desenhou**. Kick,
 DROP, grave, médio e agudo reagem à música do master; troca de master, loop, cue e pitch entram
@@ -1069,7 +1068,7 @@ valor inválido, que também aparecem no diário do Diagnóstico). Comando por O
 automação do Intelligent Show (é tratado como outro programa, não como a sua mão); PÂNICO e
 BLACKOUT por OSC têm a mesma prioridade de sempre.
 
-O mesmo servidor recebe o **rkbx_link** (faixa e posição do deck master do Rekordbox, endereços
+O mesmo servidor recebe o **leitor do Rekordbox** (rkbx_link: faixa e posição do deck master do Rekordbox, endereços
 `/master/...`): é o que faz o roteiro seguir o Rekordbox (seção 16).
 
 ### Celular na mesma rede
@@ -1181,8 +1180,10 @@ modo de automação, clique no chip de estado).
 | **Rekordbox…** diz "não é uma coleção exportada do Rekordbox" | Exporte de novo pelo menu **Arquivo → Exportar coleção em formato xml** (não serve playlist em .txt/.m3u8). |
 | Ao clicar na faixa do Rekordbox: "Música não encontrada" | O arquivo mudou de lugar desde a exportação: no Rekordbox, ache o arquivo de novo (*Relocate*), exporte o XML outra vez e tente de novo. |
 | Roteiro do Rekordbox sem a waveform de 3 bandas e sem as frases | O Rekordbox **deste computador** precisa ter analisado a faixa (para as frases, com a análise de frases ligada). Sem isso, o roteiro usa a waveform do app. |
-| Entrada **Rekordbox ao vivo**: a logo não reage | O rodapé diz "esperando o nome da faixa"? Aperte MASTER num deck e volte (o rkbx_link só manda o nome quando muda). Diz "não achei a análise do Rekordbox nem o arquivo"? A faixa precisa ter sido analisada pelo Rekordbox deste computador, ou estar numa das **Pastas das músicas** (aba Áudio) com o nome igual ao título. |
-| Roteiro no modo Rekordbox não anda | O OSC está ligado (aba Saída)? O rkbx_link está aberto, mandando para essa porta e com a versão do seu Rekordbox? Sem posição chegando, o roteiro espera. |
+| Entrada **Rekordbox ao vivo**: a logo não reage | O rodapé diz "esperando o nome da faixa"? Aperte MASTER num deck e volte (o rkbx_link só manda o nome quando muda). Diz "não achei a análise do Rekordbox nem o arquivo"? A faixa precisa ter sido analisada pelo Rekordbox deste computador, ou estar numa das **Pastas das músicas** (aba Áudio) com o nome igual ao título. Veja também o estado em **Áudio → Rekordbox ao vivo**. |
+| Roteiro no modo Rekordbox não anda | A aba **Áudio → Rekordbox ao vivo** diz *Conectado*? Ela mostra o que falta (Rekordbox fechado, versão não aceita, OSC desligado). O deck master está tocando? Sem posição chegando, o roteiro espera. |
+| "O Rekordbox X não é aceito pelo leitor embutido" | O leitor aceita o 6.8.8 e o 7.2.2. Para outra versão, use o seu próprio rkbx_link ([docs/REKORDBOX.md](REKORDBOX.md#usar-o-seu-próprio-rkbx_link)). |
+| O antivírus reclama do `rkbx_link.exe` | É o leitor do Rekordbox que vem com o DoubleK; ele lê a memória do Rekordbox, e isso pode parecer suspeito. Sem ele, o resto do app funciona normalmente. |
 | Roteiro no modo Rekordbox não troca de roteiro com a faixa | O roteiro precisa ter sido criado pelo botão **Rekordbox…**. O app acha o roteiro pelo título e artista; mudou o nome do roteiro? Abra o XML (assim ele acha pela coleção) ou volte ao nome "Artista - Título". |
 | Roteiro: pontos adiantados ou atrasados em relação à música | Alinhe a grade com **−5ms / +5ms**; se for um beat inteiro, **1º tempo − / +**. |
 | "A saída está em … Hz" ao tocar o roteiro | A saída de áudio mudou: escolha a saída de novo na aba Roteiro (a música é preparada de novo). |

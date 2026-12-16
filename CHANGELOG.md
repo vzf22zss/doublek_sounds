@@ -8,9 +8,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
-- **Rekordbox ao vivo sem música no app** ([docs/REKORDBOX.md](docs/REKORDBOX.md)): com o rkbx_link mandando para o OSC do app, o BPM do deck master passa a mandar no beat da entrada ao vivo (o canto mostra **BPM · REKORDBOX**). Não precisa subir a música nem criar roteiro; a aba Roteiro mostra a faixa que está no master. Com `osc.msg.master/beat/subdiv 4` no rkbx_link, a fase do beat também vem do Rekordbox.
+- **O leitor do Rekordbox já vem com o DoubleK** ([docs/REKORDBOX.md](docs/REKORDBOX.md#3-ao-vivo-seguir-o-deck-master-do-rekordbox)): não precisa mais baixar, configurar nem abrir o rkbx_link. Marque **Ler o Rekordbox** (aba Áudio), ou escolha o Rekordbox como entrada ou no roteiro. O leitor abre escondido, fecha junto com o app e mostra na tela se está conectado ou o que falta. Aceita o Rekordbox **6.8.8 e 7.2.2**; para outra versão, o seu próprio rkbx_link continua funcionando. O rkbx_link é de grufkork, com licença GPL-3.0.
 
-- **Rekordbox ao vivo sem microfone** ([docs/REKORDBOX.md](docs/REKORDBOX.md)): nova entrada **Rekordbox ao vivo (sem microfone)**. O app segue o deck master pelo rkbx_link e analisa em silêncio o próprio arquivo da música (achado nas **Pastas das músicas**, aba Áudio) ou a waveform que o Rekordbox desenhou. Kick, DROP e bandas reagem à música do master sem ouvir som nenhum; troca de master, loop, cue e pitch entram na hora.
+- **Rekordbox ao vivo sem música no app** ([docs/REKORDBOX.md](docs/REKORDBOX.md)): com o leitor do Rekordbox ligado, o BPM do deck master passa a mandar no beat da entrada ao vivo (o canto mostra **BPM · REKORDBOX**). Não precisa subir a música nem criar roteiro; a aba Roteiro mostra a faixa que está no master. Com um rkbx_link à parte e `osc.msg.master/beat/subdiv 4` no `config` dele, a fase do beat também vem do Rekordbox.
+
+- **Rekordbox ao vivo sem microfone** ([docs/REKORDBOX.md](docs/REKORDBOX.md)): nova entrada **Rekordbox ao vivo (sem microfone)**. O app segue o deck master e analisa em silêncio o próprio arquivo da música (achado nas **Pastas das músicas**, aba Áudio) ou a waveform que o Rekordbox desenhou. Kick, DROP e bandas reagem à música do master sem ouvir som nenhum; troca de master, loop, cue e pitch entram na hora.
 
 ### Corrigido
 

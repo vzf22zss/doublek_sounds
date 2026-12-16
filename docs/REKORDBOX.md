@@ -39,37 +39,50 @@ Com a faixa do Rekordbox **tocando pelo app**, a logo e os efeitos que seguem gr
 
 ## 3. Ao vivo: seguir o deck master do Rekordbox
 
-O Rekordbox não tem um jeito oficial de contar a outro programa qual faixa está tocando nem em que ponto. Quem faz isso é o **[rkbx_link](https://github.com/grufkork/rkbx_link)**, um programa da comunidade que roda ao lado do Rekordbox e manda essas informações por OSC. O DoubleK só recebe as mensagens; o rkbx_link é instalado e licenciado à parte.
+O Rekordbox não tem um jeito oficial de contar a outro programa qual faixa está tocando nem em que ponto. Quem descobre isso é o **[rkbx_link](https://github.com/grufkork/rkbx_link)**, um programa da comunidade, de grufkork, que lê essas informações na memória do Rekordbox. **Ele já vem com o DoubleK:** não precisa baixar, configurar nem abrir nada.
 
-Antes de contar com ele num show:
-
-- **Licença:** o rkbx_link pede uma licença para cada versão do Rekordbox. A licença de avaliação só cobre o Rekordbox 7.2.2. Confira no site dele se a sua versão está na lista.
-- **Atualização do Rekordbox:** depois de atualizar, o rkbx_link pode parar até ele lançar a versão nova. Não atualize o Rekordbox perto de um show.
+**Versões do Rekordbox aceitas: 6.8.8 e 7.2.2.** A leitura é feita para cada versão. Não atualize o Rekordbox perto de um show: a versão nova pode não ser aceita. Para outra versão, veja [Usar o seu próprio rkbx_link](#usar-o-seu-próprio-rkbx_link).
 
 ### Ligar
 
-1. No DoubleK, aba **Áudio**: escolha a entrada (a saída do mixer na interface, ou o microfone) e clique **Ouvir**. A logo reage a esse som.
-2. Aba **Saída → OSC**: ligue o servidor e anote a porta (padrão 9000). Ele religa sozinho ao abrir o app.
-3. No arquivo `config` do rkbx_link (fica ao lado do executável dele):
+1. Na aba **Áudio → Rekordbox ao vivo**, marque **Ler o Rekordbox**. Escolher a entrada *Rekordbox ao vivo (sem microfone)* ou a fonte *Rekordbox* no Roteiro já marca a caixa.
+2. A linha de baixo mostra o estado: *Esperando o Rekordbox abrir*, *Conectado ao Rekordbox 6.8.8* ou o que está faltando. Tanto faz abrir o DoubleK ou o Rekordbox primeiro.
+3. Para a logo reagir ao som da sala, escolha no topo a entrada de áudio e clique **Ouvir**. Para não usar som nenhum, veja [Sem microfone](#sem-microfone-o-doublek-ouve-a-música-do-master-sem-som-nenhum).
+
+A caixa liga o OSC do app sozinha (aba Saída, porta 9000), porque é por ele que o leitor fala com o DoubleK. Desligar o OSC fecha o leitor. O leitor roda escondido e fecha junto com o DoubleK. Na próxima vez que o app abrir, ele volta ligado (menos com o OSC aberto para a rede local, que sempre pede o clique).
+
+Pronto: **não precisa subir a música no DoubleK nem criar roteiro.** Com o deck master tocando, o BPM do canto do app mostra **BPM · REKORDBOX**: o andamento é o do Rekordbox, com o pitch, e a fase do beat vem dos kicks que a entrada ouve (como no MIDI Clock sem Start). Deck parado ou leitor fechado: em meio segundo o BPM volta a ser o do áudio. A aba **Roteiro** mostra "Rekordbox ao vivo · No master: …".
+
+O leitor acompanha **2 decks**.
+
+### Usar o seu próprio rkbx_link
+
+Serve para outra versão do Rekordbox (o autor vende uma [licença](https://3gg.se/products/rkbx_link) com as versões mais novas), para 4 decks ou para o Rekordbox em outro computador.
+
+1. Ligue o OSC do DoubleK (aba Saída) e deixe **Ler o Rekordbox** desmarcada. Com ela marcada e um rkbx_link já aberto, o DoubleK usa o que está aberto e não abre o segundo.
+2. No arquivo `config` do seu rkbx_link:
    ```
    osc.enabled true
    osc.destination 127.0.0.1:9000
    osc.msg.master/time true
    ```
-   O título, o artista e o BPM do master vão sempre, sem opção.
-4. **Abra o DoubleK antes do rkbx_link.** O rkbx_link só manda o BPM e o nome da faixa quando eles mudam. Se ele já estiver rodando quando o DoubleK abrir, o DoubleK fica sem os dois até a próxima troca de faixa ou de master. Nesse caso, feche e abra o rkbx_link, ou aperte MASTER num deck e volte.
+3. **Abra o DoubleK antes dele.** O rkbx_link só manda o BPM e o nome da faixa quando eles mudam. Se ele já estava aberto, feche e abra de novo, ou aperte MASTER num deck e volte.
 
-Pronto: **não precisa subir a música no DoubleK nem criar roteiro.** Com o deck master tocando, o BPM do canto do app mostra **BPM · REKORDBOX**: o andamento é o do Rekordbox, com o pitch, e a fase do beat vem dos kicks que a entrada ouve (como no MIDI Clock sem Start). Deck parado ou rkbx_link fechado: em meio segundo o BPM volta a ser o do áudio. A aba **Roteiro** mostra "Rekordbox ao vivo · No master: …".
+Para a fase também vir do Rekordbox (a logo pulsa na grade dele mesmo quando a entrada não ouve o kick), ponha `osc.msg.master/beat/subdiv 4` nesse `config`. São mais umas 50 mensagens por segundo, dentro do limite de 200 do servidor. O leitor embutido não manda isso.
 
-Para a fase também vir do Rekordbox (a logo pulsa na grade dele mesmo quando a entrada não ouve o kick), ponha `osc.msg.master/beat/subdiv 4` no `config` do rkbx_link. São mais umas 50 mensagens por segundo, dentro do limite de 200 do servidor.
+### O que o leitor embutido faz no seu computador
+
+- Só **lê** a memória do Rekordbox; não escreve nada nele. Por fazer isso, um antivírus pode reclamar.
+- Manda os dados só para o DoubleK, neste computador. Ao abrir, consulta no GitHub se há versão nova do rkbx_link. Sem internet, funciona igual.
+- Guarda a configuração em `%LOCALAPPDATA%\com.doublek.visuals\rkbx`, refeita a cada início.
+- É um programa separado, com licença **GPL-3.0**. A licença, o link do código-fonte e a nota do que foi alterado estão na pasta `rkbx` da instalação. O executável é o oficial da versão 1.2.0. O suporte ao Rekordbox 6.8.8 foi acrescentado pelo projeto DoubleK e não tem suporte do autor do rkbx_link.
 
 ### Sem microfone: o DoubleK "ouve" a música do master sem som nenhum
 
-Quando o Rekordbox roda no mesmo notebook, o som dele não passa pelo Windows (WASAPI exclusivo ou ASIO da controladora): não dá para capturar o que está tocando, e o rkbx_link não manda áudio. Para isso existe a entrada **Rekordbox ao vivo (sem microfone)**, no seletor de entrada do topo:
+Quando o Rekordbox roda no mesmo notebook, o som dele não passa pelo Windows (WASAPI exclusivo ou ASIO da controladora): não dá para capturar o que está tocando, e o leitor não manda áudio. Para isso existe a entrada **Rekordbox ao vivo (sem microfone)**, no seletor de entrada do topo:
 
-1. Escolha **Rekordbox ao vivo (sem microfone)** e clique **Ouvir**. O OSC liga sozinho (localhost).
-2. Abra o rkbx_link (depois do DoubleK, pelo mesmo motivo de cima).
-3. Dê play no deck master. O rodapé mostra `Rekordbox: <faixa> · arquivo` ou `· waveform do Rekordbox`.
+1. Escolha **Rekordbox ao vivo (sem microfone)** e clique **Ouvir**. O leitor e o OSC ligam sozinhos.
+2. Dê play no deck master. O rodapé mostra `Rekordbox: <faixa> · arquivo` ou `· waveform do Rekordbox`.
 
 O DoubleK segue a posição do deck master (`/master/time`) e passa pelo analisador de sempre, em silêncio e na mesma posição:
 
@@ -88,7 +101,7 @@ Para ter pontos de cena numa faixa, crie o roteiro dela (seção 1). Depois:
 2. Clique **▶ Seguir** (ou G). O cursor do roteiro anda na posição do deck master, com o pitch, os loops e os saltos que o DJ fizer, sem precisar de GO.
 
 Quando o DJ troca a faixa do master, o DoubleK abre sozinho o roteiro dessa faixa e continua seguindo. Ele acha o roteiro pelo título e artista; com o XML aberto, pela própria faixa da coleção. Se a faixa nova não tem roteiro, o roteiro anterior para (os pontos dele não valem nessa música) e a logo continua no BPM do Rekordbox.
-Se o deck parar ou o rkbx_link fechar, o cursor espera onde está. Quando a posição volta a chegar, ele continua.
+Se o deck parar ou o leitor fechar, o cursor espera onde está. Quando a posição volta a chegar, ele continua.
 
 Endereços usados (deck master): `/master/time` (f, segundos), `/master/track/title` e `/master/track/artist` (s), `/master/bpm/current` (f) e, se ligado, `/master/beat/subdiv/4` (f, 0–1 a cada 4 beats). Também aceita a forma `/time/master`. O resto que o rkbx_link manda (outros decks, álbum, `bpm/original`, frases) é descartado sem aviso.
 
@@ -100,4 +113,5 @@ Nas faixas sem a tag de artista, o rkbx_link manda o artista vazio e o título i
 - Waveform e frases: testes em Rust (`cargo test rekordbox`) e smoke com arquivos ANLZ sintéticos montados pela [análise da Deep Symmetry](https://djl-analysis.deepsymmetry.org/rekordbox-export-analysis/anlz.html).
 - **rkbx_link de verdade (2026-12-14):** Rekordbox 6.8.8 com rkbx_link 1.2.0 mandando para a porta 9000, sem música nem roteiro no DoubleK. Com o deck master tocando, o canto mostra o BPM do Rekordbox (145, 148, 180) e "BPM · REKORDBOX" sem falhar (~48 mensagens/s), troca de BPM e de nome na troca de master, e volta para o áudio ao pausar. A posição chega a 30–50 por segundo (não 60). Na carga de faixa no deck master o Rekordbox manda 120 BPM por meio segundo antes do BPM certo.
 - **Rekordbox ao vivo sem microfone (2026-12-15):** a waveform do Rekordbox comparada com o próprio arquivo nas 4 faixas reais deste computador (`cargo test --release --lib calibra_com_faixa_real -- --ignored --nocapture`): kicks a menos de 30 ms do beat, ~4 por compasso no groove, 2–4 nas intros (kick filtrado), DROP igual nas duas fontes em 84–93% do tempo. Smoke no exe com ANLZ sintético e OSC simulando o rkbx_link, sem entrada de áudio: acha a waveform pelo nome, BPM 145 · REKORDBOX e DROP aceso.
+- **Leitor embutido (2026-12-16):** o rkbx_link 1.2.0 que vem no app, aberto escondido, conectou no Rekordbox 6.8.8 e mandou faixa e BPM dos dois decks. Ele fecha junto com o app, até quando o app é encerrado à força. **NÃO VERIFICADO:** Rekordbox 7.2.2 de verdade e antivírus além do Windows Defender.
 - **NÃO VERIFICADO:** o modo sem microfone com o rkbx_link de verdade (atraso entre o kick ouvido e o pulso, loop e cue ao vivo), e `/master/time` com arquivo de 48 kHz. XML exportado por um Rekordbox de verdade, ANLZ gravados pelo Rekordbox 6/7 (a máscara das frases foi implementada pela documentação), a waveform do Rekordbox medida com a faixa de calibração, o roteiro seguindo o rkbx_link de verdade, e a fase vinda de `/master/beat/subdiv/4` (testada só com mensagens sintéticas). Para fechar, o mantenedor precisa mandar o XML e a pasta `USBANLZ` de 2–3 faixas.

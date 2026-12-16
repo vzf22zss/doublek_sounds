@@ -27,6 +27,7 @@ Só a **última versão publicada** recebe correção. O app avisa no rodapé qu
 - **Funciona offline.** Nada do show depende de internet.
 - **Só abre porta de rede se o operador ligar.** Há dois servidores, ambos **desligados por padrão** e, ligados, só em `127.0.0.1`, a menos que o operador marque **Abrir para a rede local**: o **OSC** (UDP, porta 9000, sem autenticação; [docs/OSC.md](docs/OSC.md)) e o **celular** (HTTP, porta 8008, pareamento por código e token, sem TLS; [docs/REMOTO.md](docs/REMOTO.md)). Na rede local, use só rede confiável. A saída Spout é local (placa de vídeo), não é rede.
 - **Não envia dados.** O único acesso externo automático é, ao abrir, a consulta do arquivo `latest.json` nas Releases do GitHub para saber se há versão nova. Sem internet, a consulta falha em silêncio e o app segue normal. **Relatar problema** só salva o Diagnóstico, copia um resumo e abre a página do GitHub no navegador: nada é enviado sozinho. A atualização nunca é instalada sozinha e fica bloqueada com o telão aberto.
+- **Só lê o Rekordbox se o operador ligar.** Com **Ler o Rekordbox** marcada (desligada por padrão), o app abre o [rkbx_link](src-tauri/rkbx/AVISO.txt), um programa separado que vem no instalador e **lê a memória do Rekordbox** (não escreve). Ele manda os dados só para o OSC do app em `127.0.0.1` e fecha junto com o app. Ao abrir, ele consulta no GitHub a versão mais nova dele mesmo.
 - **Só aceita atualização assinada** com a chave privada do mantenedor, que fica fora do repositório.
 
 ### Onde os dados ficam

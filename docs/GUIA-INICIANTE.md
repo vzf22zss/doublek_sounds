@@ -114,8 +114,8 @@ elas na tela.
 1. Abra o **DoubleK Visuals**.
 2. No topo, escolha a **entrada** (a sua interface) e clique em **Ouvir**. O DJ toca no
    Rekordbox neste mesmo notebook? Escolha **Rekordbox ao vivo (sem microfone)**: o app segue a
-   música do deck master sem ouvir som nenhum (precisa do rkbx_link; veja o
-   [Guia completo](TUTORIAL.md)).
+   música do deck master sem ouvir som nenhum. Vale para o Rekordbox 6.8.8 e 7.2.2; não
+   precisa instalar mais nada (veja o [Guia completo](TUTORIAL.md)).
 3. Toque uma música. O **medidor** deve mexer.
 4. Na aba **Áudio**, ajuste o **Ganho** até o medidor ficar forte nos trechos altos, **sem**
    acender o **CLIP** vermelho.

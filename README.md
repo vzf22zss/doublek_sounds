@@ -77,7 +77,7 @@ sozinho, nunca com o telão aberto). Passo a passo: [Guia completo §2](docs/TUT
   navegador do celular, sem instalar nada; desligado por padrão e pareado por código
   ([docs/REMOTO.md](docs/REMOTO.md)).
 - **OSC:** controle tudo pelo TouchOSC, Pd ou Max ([docs/OSC.md](docs/OSC.md)).
-- **Rekordbox:** crie o roteiro direto da coleção, com a grade, os cues, a waveform e as frases de lá, e siga o deck master ao vivo, inclusive **sem microfone**: o app analisa em silêncio o arquivo ou a waveform da faixa do master ([docs/REKORDBOX.md](docs/REKORDBOX.md)).
+- **Rekordbox:** crie o roteiro direto da coleção, com a grade, os cues, a waveform e as frases de lá, e siga o deck master ao vivo, inclusive **sem microfone**: o app analisa em silêncio o arquivo ou a waveform da faixa do master. O leitor do Rekordbox já vem no instalador (Rekordbox 6.8.8 e 7.2.2) ([docs/REKORDBOX.md](docs/REKORDBOX.md)).
 - **Spout:** manda o telão direto para o Resolume, TouchDesigner ou OBS, sem placa de captura.
 - **Gravar o telão** (sem som): 16:9 no tamanho do telão, 1080p ou 720p, ou vertical 9:16 em
   1080×1920 para Reels/TikTok, com zoom e posição ajustáveis gravando.
@@ -206,6 +206,10 @@ precisam ser reinstalados à mão.
 [CONTRIBUTING.md](CONTRIBUTING.md) (fluxo por tarefa do roadmap e definição de pronto) ·
 [SECURITY.md](SECURITY.md) (o que o app guarda e como relatar) · [CHANGELOG.md](CHANGELOG.md).
 Licença do repositório ainda em definição (DEC-01 no roadmap).
+
+O instalador inclui o [rkbx_link](https://github.com/grufkork/rkbx_link) 1.2.0, de grufkork, um
+programa separado com licença **GPL-3.0** ([licença](src-tauri/rkbx/LICENSE) e
+[aviso com o código-fonte e o que foi alterado](src-tauri/rkbx/AVISO.txt)).
 
 ### Checagens
 
