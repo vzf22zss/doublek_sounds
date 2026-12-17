@@ -966,13 +966,15 @@
           <input type="checkbox" checked={s.rkbx} onchange={(e) => rkbxToggle(e.currentTarget.checked)} />
           <span>Ler o Rekordbox <small>faixa, posição e BPM do deck master, com o Rekordbox neste computador</small></span>
         </label>
-        {#if s.rkbx}<p class="keys rkbx" class:warnTxt={rkbxInfo.warn}>{rkbxInfo.text}</p>{/if}
-        <p class="keys">Usa o rkbx_link, de grufkork (GPL-3.0, github.com/grufkork/rkbx_link), que já vem com o DoubleK.</p>
+        {#if s.rkbx}<div class="sub"><p class="keys rkbx" class:warnTxt={rkbxInfo.warn}>{rkbxInfo.text}</p></div>{/if}
         {#if s.device === RB}
+          <div class="sub">
           <p class="keys">Sem microfone: o DoubleK segue o deck master, lê a waveform que o Rekordbox analisou e, se achar o arquivo da música, analisa o próprio arquivo em silêncio.</p>
           <label class="field">Pastas das músicas <input bind:value={s.musicDir} placeholder="Música, Downloads, Área de Trabalho, Documentos" onchange={listen} /></label>
           <p class="keys">Opcional. Várias pastas: separe com ;. Vazio = as pastas comuns do Windows.</p>
+          </div>
         {/if}
+        <p class="keys">Usa o rkbx_link, de grufkork (GPL-3.0, github.com/grufkork/rkbx_link), que já vem com o DoubleK.</p>
         <h2>Entrada</h2>
         <Slider label="Ganho" bind:value={s.gain} min={0.25} max={40} step={0.25} def={1} fmt={(v) => v.toFixed(2) + '×'} />
         <Slider label="Corte de ruído" bind:value={s.gate} min={0} max={0.2} step={0.001} def={0.003} fmt={(v) => v.toFixed(3)} />
@@ -1008,7 +1010,7 @@
         <button class="wide" onclick={diarioToggle}>{diario?.running ? 'Parar gravação da análise' : 'Gravar análise (sem áudio)'}</button>
         <p class="keys">Grava só números (BPM, grave, kicks), nunca o som, para ajustar a detecção com a sua música. Com a gravação ligada, aperte <b>M</b> no instante de cada drop.{diario?.lastError ? ' ⚠ ' + diario.lastError : ''}</p>
         {#if diario && !diario.running && diario.path}<DiarioResumo path={diario.path} />{/if}
-        <p class="keys">Espaço = tap · ← → = fase · 1–8 = cenas · B = blackout · L = só logo · F = telão</p>
+        <p class="keys shortcuts">Espaço = tap · ← → = fase · 1–8 = cenas · B = blackout · L = só logo · F = telão</p>
 
       {:else if tab === 'Logo'}
         <div class="files">
@@ -1194,7 +1196,7 @@
         </button>
         {#if oscErr}<p class="keys warnTxt">{oscErr}</p>{/if}
         {#if osc.running}
-          <p class="keys">Recebidas {osc.received} · descartadas {osc.dropped} · recusadas {osc.rejected}</p>
+          <div class="sub"><p class="keys">Recebidas {osc.received} · descartadas {osc.dropped} · recusadas {osc.rejected}</p></div>
         {/if}
         <p class="keys">TouchOSC e afins: endereços <b>/doublek/v1/…</b> (cena, banco, blackout, tap, parameter…), lista em docs/OSC.md.</p>
         <h2>Celular (rede)</h2>
@@ -1210,6 +1212,7 @@
         </button>
         {#if remoteErr}<p class="keys warnTxt">{remoteErr}</p>{/if}
         {#if remote.running}
+          <div class="sub">
           <div class="files">
             <button onclick={showPairCode}>Mostrar código</button>
             <button onclick={revokeAll} disabled={!remote.clients}>Desconectar todos</button>
@@ -1219,6 +1222,7 @@
             <p class="keys">No celular, abra <b>{pairCode.url}</b> e digite o código. Vale por 2 min e para um celular só.</p>
           {/if}
           <p class="keys">{remote.clients} {remote.clients === 1 ? 'cliente pareado' : 'clientes pareados'} · comandos {remote.received} · recusados {remote.rejected}</p>
+          </div>
         {/if}
       {/if}
     </div>

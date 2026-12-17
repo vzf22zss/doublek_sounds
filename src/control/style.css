@@ -101,5 +101,8 @@ input[type=range]:hover::-webkit-slider-thumb { box-shadow: 0 0 0 6px rgba(124, 
 /* texto de ajuda: base para todos os painéis (Gravação e o resumo do diário não tinham e saíam em letra grande) */
 .keys { color: var(--muted); font-size: 11px; }
 
+/* linha de atalhos de teclado no fim de uma aba: separada da última seção, não faz parte dela */
+.shortcuts { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); }
+
 /* título de seção da barra lateral (App, Psy Engine, Gravação, Roteiro) */
 h2 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 18px 0 2px; font-weight: 600; }

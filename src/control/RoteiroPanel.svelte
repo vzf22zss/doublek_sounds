@@ -95,6 +95,7 @@
       <button class:on={rt.source === 'dj'} onclick={() => (rt.source = 'dj')} disabled={rt.running}>O DJ (GO)<small>segue o BPM ao vivo</small></button>
       <button class:on={rt.source === 'rb'} onclick={followRekordbox} disabled={rt.running} title="O Rekordbox toca: o roteiro segue a posição do deck master e troca sozinho com a faixa. Liga o leitor do Rekordbox (aba Áudio).">Rekordbox<small>deck master</small></button>
     </div>
+    <div class="sub">
     {#if rt.source === 'rb'}<p class="keys">{rt.rbLive ? `No master: ${rt.rbLive}` : 'Esperando o deck master: dê play no Rekordbox. O estado do leitor está na aba Áudio.'}</p>{/if}
     {#if rt.source === 'app'}
       <select class="wide" bind:value={() => rt.output, (o) => { rt.output = o; if (r) load(r); }} title="Saída de áudio do app" disabled={rt.running}>
@@ -108,6 +109,7 @@
       </div>
       <p class="keys">Aperte GO (G ou pad MIDI) no beat em que a música estiver no compasso do GO. Errou? « ‹ › » corrigem 1 compasso / 1 beat.</p>
     {/if}
+    </div>
 
     <h2>Modo</h2>
     <div class="seg three">
@@ -132,6 +134,7 @@
           {#each Object.entries(KIND_NAMES) as [k, n]}<button class:on={cue.kind === k} onclick={() => setKind(k as CueKind)}>{n}</button>{/each}
         </div>
         <p class="at">Compasso <b>{barLabel(r, cue.beat)}</b> (beat {cue.beat})</p>
+        <div class="sub">
         {#if cue.kind === 'scene'}
           <select class="wide" bind:value={cue.bank} title="De que banco é a cena. 'Banco aberto' = o que estiver aberto na hora do ponto">
             <option value={undefined}>Banco aberto na hora</option>
@@ -166,6 +169,7 @@
           {/if}
           <label class="num">Em <input type="number" min="0" max="64" step="1" bind:value={cue.ramp} /> beats</label>
         {/if}
+        </div>
         <button class="del" onclick={() => deleteCue()}>Apagar ponto</button>
       </div>
     {/if}
@@ -181,7 +185,7 @@
     {#if rt.rbLive}<p class="keys"><b>Rekordbox ao vivo</b> · No master: {rt.rbLive}. A logo já segue o BPM do Rekordbox e reage ao som; não precisa subir a música. Roteiro só se quiser pontos de cena nesta faixa.</p>{/if}
     <p class="keys">Suba uma música para criar um roteiro: o app acha o BPM e mostra a música na timeline, onde você marca os pontos (trocar cena, strobe, vídeo, knob…).</p>
   {/if}
-  <p class="keys">G = tocar/GO · Shift+G = parar · , . = ±1 beat · ; ' = ±1 compasso</p>
+  <p class="keys shortcuts">G = tocar/GO · Shift+G = parar · , . = ±1 beat · ; ' = ±1 compasso</p>
 </div>
 
 <style>
@@ -209,6 +213,7 @@
   .keys { color: var(--muted); font-size: 11px; }
   .cue { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.03); }
   .at { font-size: 12px; color: var(--muted); }
+  .cue .sub, .rp > .sub { display: flex; flex-direction: column; gap: 6px; margin: 0; }
   .at b { color: var(--text); }
   .num { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
   .num input[type='number'] { width: 60px; }
