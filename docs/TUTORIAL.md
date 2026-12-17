@@ -381,7 +381,7 @@ tocando, então trocar de cena pode trocar o vídeo.
 
 ![Aba Efeitos](img/aba-efeitos.png)
 
-Os efeitos clássicos ficam no fim da aba, depois do Psy Engine e das Camadas:
+Os efeitos clássicos ficam no fim da aba, depois do Psy Engine e das Camadas, a partir da seção **Flash, anéis e espectro**:
 
 | Efeito | O que faz |
 |---|---|
@@ -403,8 +403,15 @@ os dois Espectros, Rastro, Strobe e Tremor têm o chip **drop** (seção 12).
 
 Acima dos efeitos clássicos (logo depois do **Mapa de automação** e dos **Efeitos da comunidade**), a aba Efeitos tem a seção **Psy Engine**: seis módulos que
 desenham por cima ou por baixo da logo, cada um com o próprio slider (0 = desligado, custo zero),
-seletor da fonte, régua **faixa** e chip **drop**. Os ajustes extras de cada módulo aparecem
-quando o slider dele sai do 0.
+seletor da fonte, régua **faixa** e chip **drop**. Cada módulo fica num **cartão** próprio: quando o slider
+sai do 0, o cartão acende e os ajustes extras do módulo aparecem **dentro dele**, recuados e com um fio
+na lateral. Tudo o que está dentro do cartão é daquele módulo; o próximo efeito começa no próximo cartão.
+
+![Psy Engine com Mandala e Partículas ligadas](img/psy-engine.png)
+
+O mesmo fio na lateral aparece nas outras abas: **Tolerância do branco/preto** (aba Logo), **Sensibilidade do
+silêncio** (Na pausa), **Ângulo do degradê** e os ajustes do vídeo escolhido (aba Fundo) pertencem à opção
+logo acima deles.
 
 | Módulo | O que faz | Ajustes extras | O que a fonte move |
 |---|---|---|---|
