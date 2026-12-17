@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.3.19] - 2026-12-17
+
 ### Alterado
 
 - **Aba Efeitos mais fácil de ler:** cada módulo do Psy Engine (Caleidoscópio, Túnel, Mandala, Partículas, Orgânico, Glitch) fica num cartão próprio, que acende quando o módulo está ligado. Os ajustes do módulo (Pétalas, Fatias, Quantidade…) aparecem dentro do cartão, recuados, e não se confundem mais com o próximo efeito. Flash, Anéis e Espectro ganharam o título **Flash, anéis e espectro** e não parecem mais parte das Camadas. Com o Psy Engine desligado, os cartões ficam apagados.
@@ -339,7 +341,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - Crossfade de cena, barra do topo em 1280px e selo MIDI nos pads.
 
-[Não lançado]: https://github.com/vzf22zss/doublek_sounds/compare/8536b55...main
+[Não lançado]: https://github.com/vzf22zss/doublek_sounds/compare/3043504...main
+[0.3.19]: https://github.com/vzf22zss/doublek_sounds/compare/8536b55...3043504
 [0.3.18]: https://github.com/vzf22zss/doublek_sounds/compare/41858c2...8536b55
 [0.3.17]: https://github.com/vzf22zss/doublek_sounds/compare/a8697e7...41858c2
 [0.3.16]: https://github.com/vzf22zss/doublek_sounds/compare/7d0fb47...a8697e7
