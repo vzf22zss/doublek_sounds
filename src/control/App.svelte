@@ -1025,14 +1025,14 @@
           <span>Remover fundo branco da logo</span>
         </label>
         {#if vs.rmWhite}
-          <Slider label="Tolerância do branco" bind:value={vs.white} learn="white" min={200} max={254} step={1} def={VISUAL.white} />
+          <div class="sub"><Slider label="Tolerância do branco" bind:value={vs.white} learn="white" min={200} max={254} step={1} def={VISUAL.white} /></div>
         {/if}
         <label class="check">
           <input type="checkbox" bind:checked={vs.rmBlack} />
           <span>Remover fundo preto da logo</span>
         </label>
         {#if vs.rmBlack}
-          <Slider label="Tolerância do preto" bind:value={vs.black} learn="black" min={0} max={100} step={1} def={VISUAL.black} />
+          <div class="sub"><Slider label="Tolerância do preto" bind:value={vs.black} learn="black" min={0} max={100} step={1} def={VISUAL.black} /></div>
         {/if}
         <h2>Reação</h2>
         <p class="keys">O seletor ao lado de cada efeito escolhe o que no som o move: Auto (kick, ou a onda sem kick), Kick, Sub, Bass, Mid, Hats, Beat, Compasso ou LFO.</p>
@@ -1045,7 +1045,7 @@
           </select>
         </div>
         {#if vs.pause !== 'beat'}
-          <Slider label="Sensibilidade do silêncio" bind:value={vs.pauseThr} learn="pauseThr" min={0} max={0.3} step={0.01} def={VISUAL.pauseThr} fmt={pct} />
+          <div class="sub"><Slider label="Sensibilidade do silêncio" bind:value={vs.pauseThr} learn="pauseThr" min={0} max={0.3} step={0.01} def={VISUAL.pauseThr} fmt={pct} /></div>
         {/if}
         {#if rbAnlz()?.wave}
           <Slider label="Peso da waveform do Rekordbox" bind:value={vs.rbWeight} learn="rbWeight" min={0} max={0.5} step={0.01} def={VISUAL.rbWeight} fmt={pct} />
@@ -1074,22 +1074,24 @@
             {/each}
           </div>
         {/if}
-        {#if curVideo}
-          <div class="loop">
-            <label>Início <input type="number" min="0" step="0.1" value={curVideo.start ?? 0} aria-label="Início do loop"
-              onchange={(e) => editVideo({ start: Math.max(0, +e.currentTarget.value || 0) })} /> s</label>
-            <label>Fim <input type="number" min="0" step="0.1" value={curVideo.end ?? 0} aria-label="Fim do loop"
-              onchange={(e) => editVideo({ end: Math.max(0, +e.currentTarget.value || 0) })} /> s</label>
-            <small>fim 0 = até o fim do arquivo</small>
-          </div>
-          <label class="check">
-            <input type="checkbox" checked={!!curVideo.barRestart} aria-label="Reiniciar no compasso"
-              onchange={(e) => editVideo({ barRestart: e.currentTarget.checked })} />
-            <span>Reiniciar no compasso <small>ao entrar na tela (cena ou roteiro), volta ao início no próximo 1º tempo; sem BPM travado, na hora</small></span>
-          </label>
-        {/if}
         {#if vs.bgVideo}
-          <Slider label="Velocidade do vídeo" bind:value={vs.videoSpeed} learn="videoSpeed" min={0.25} max={2} step={0.05} def={1} fmt={(v) => v.toFixed(2) + '×'} />
+          <div class="sub">
+            {#if curVideo}
+            <div class="loop">
+              <label>Início <input type="number" min="0" step="0.1" value={curVideo.start ?? 0} aria-label="Início do loop"
+                onchange={(e) => editVideo({ start: Math.max(0, +e.currentTarget.value || 0) })} /> s</label>
+              <label>Fim <input type="number" min="0" step="0.1" value={curVideo.end ?? 0} aria-label="Fim do loop"
+                onchange={(e) => editVideo({ end: Math.max(0, +e.currentTarget.value || 0) })} /> s</label>
+              <small>fim 0 = até o fim do arquivo</small>
+            </div>
+            <label class="check">
+              <input type="checkbox" checked={!!curVideo.barRestart} aria-label="Reiniciar no compasso"
+                onchange={(e) => editVideo({ barRestart: e.currentTarget.checked })} />
+              <span>Reiniciar no compasso <small>ao entrar na tela (cena ou roteiro), volta ao início no próximo 1º tempo; sem BPM travado, na hora</small></span>
+            </label>
+            {/if}
+            <Slider label="Velocidade do vídeo" bind:value={vs.videoSpeed} learn="videoSpeed" min={0.25} max={2} step={0.05} def={1} fmt={(v) => v.toFixed(2) + '×'} />
+          </div>
         {/if}
         <h2>Cores e ajuste</h2>
         <div class="files">
@@ -1098,7 +1100,7 @@
           <label class="check inline"><input type="checkbox" bind:checked={vs.bgGrad} /> Degradê</label>
         </div>
         {#if vs.bgGrad}
-          <Slider label="Ângulo do degradê" bind:value={vs.bgAngle} learn="bgAngle" min={0} max={360} step={1} def={VISUAL.bgAngle} fmt={(v) => v + '°'} />
+          <div class="sub"><Slider label="Ângulo do degradê" bind:value={vs.bgAngle} learn="bgAngle" min={0} max={360} step={1} def={VISUAL.bgAngle} fmt={(v) => v + '°'} /></div>
         {/if}
         <div class="seg two">
           <button class:on={vs.bgFit === 'cover'} onclick={() => (vs.bgFit = 'cover')}>Preencher</button>
@@ -1115,6 +1117,7 @@
         <AutomationPanel bind:cfg={rulesCfg} bankNames={() => perf?.bankNames() ?? []} sceneNames={(b: number) => perf?.sceneNames(b) ?? []} />
         <FxEditor getFrame={() => frame} onstatus={(m) => (status = m)} safe={vs.fxSafe} onsafe={(on, open) => { vs.fxSafe = on; if (open) project(); }} />
         <PsyEffects bind:vs />
+        <h2>Flash, anéis e espectro</h2>
         <Slider label="Flash" bind:value={vs.fxFlash} learn="fxFlash" bind:mod={vs.mod.fxFlash} bind:range={vs.range.fxFlash} bind:drop={vs.drop.fxFlash} min={0} max={1} step={0.01} def={VISUAL.fxFlash} fmt={f2} />
         <Slider label="Anéis a cada kick" bind:value={vs.fxRings} learn="fxRings" bind:drop={vs.drop.fxRings} min={0} max={1} step={0.01} def={VISUAL.fxRings} fmt={f2} />
         <Slider label="Espectro em barras" bind:value={vs.fxBars} learn="fxBars" bind:drop={vs.drop.fxBars} min={0} max={1} step={0.01} def={0} fmt={f2} />
