@@ -409,9 +409,10 @@ na lateral. Tudo o que está dentro do cartão é daquele módulo; o próximo ef
 
 ![Psy Engine com Mandala e Partículas ligadas](img/psy-engine.png)
 
-O mesmo fio na lateral aparece nas outras abas: **Tolerância do branco/preto** (aba Logo), **Sensibilidade do
-silêncio** (Na pausa), **Ângulo do degradê** e os ajustes do vídeo escolhido (aba Fundo) pertencem à opção
-logo acima deles.
+O mesmo fio na lateral aparece em todas as abas: o que está recuado com o fio pertence à opção logo acima.
+Por exemplo, **Tolerância do branco/preto** (aba Logo), **Sensibilidade do silêncio** (Na pausa), **Ângulo do
+degradê** e os ajustes do vídeo escolhido (aba Fundo), **Zoom** e **Posição** da gravação vertical (aba Saída),
+os ajustes de **Quem toca a música** e os campos de cada ponto (aba Roteiro).
 
 | Módulo | O que faz | Ajustes extras | O que a fonte move |
 |---|---|---|---|

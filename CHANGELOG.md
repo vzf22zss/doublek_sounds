@@ -9,7 +9,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Alterado
 
 - **Aba Efeitos mais fácil de ler:** cada módulo do Psy Engine (Caleidoscópio, Túnel, Mandala, Partículas, Orgânico, Glitch) fica num cartão próprio, que acende quando o módulo está ligado. Os ajustes do módulo (Pétalas, Fatias, Quantidade…) aparecem dentro do cartão, recuados, e não se confundem mais com o próximo efeito. Flash, Anéis e Espectro ganharam o título **Flash, anéis e espectro** e não parecem mais parte das Camadas. Com o Psy Engine desligado, os cartões ficam apagados.
-- Os ajustes que só aparecem com uma opção ligada (Tolerância do branco/preto, Sensibilidade do silêncio, Ângulo do degradê, ajustes do vídeo escolhido, Teto do quadro) ficam recuados, com um fio na lateral, embaixo da opção a que pertencem.
+- Em todas as abas, os ajustes que só aparecem com uma opção ligada ficam recuados, com um fio na lateral, embaixo da opção a que pertencem: estado do leitor e Pastas das músicas (Rekordbox, aba Áudio), Tolerância do branco/preto, Sensibilidade do silêncio, Ângulo do degradê, ajustes do vídeo escolhido, Teto do quadro, Zoom e Posição da gravação vertical, contadores do OSC e do celular ligados, ajustes de "Quem toca a música" e os campos de cada tipo de ponto do roteiro.
+- As linhas de atalhos de teclado (abas Áudio e Roteiro) ficam separadas por um fio e não parecem mais parte da última seção.
+
+### Corrigido
+
+- Os textos de ajuda da Gravação (aba Saída) e do resumo da análise gravada (aba Áudio) apareciam em letra grande e branca; agora seguem o mesmo estilo dos outros.
 
 ### Documentação
 
