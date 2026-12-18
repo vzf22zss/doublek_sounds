@@ -110,7 +110,8 @@ A perda de rede foi simulada fechando os servidores pelo app; desligar o adaptad
 ## Verificado / pendente
 
 - Tudo das duas tabelas acima, em `127.0.0.1` com o Edge headless fazendo o papel do celular.
-- **NÃO VERIFICADO:** celular de verdade no Wi-Fi (LAN `0.0.0.0`; Safari/iOS e Chrome/Android), prompt do firewall, "Adicionar à tela inicial" (no Android, sem HTTPS, vira atalho e não app instalado), IP mostrado em máquina com várias placas de rede (usa a rota padrão), queda do Wi-Fi de verdade (o vigia de 3 s; no teste a rede foi cortada pelo navegador), bateria e tela apagando no meio do set.
+- **Celular de verdade no Wi-Fi: funcionou** no teste do mantenedor (2026-12-18, LAN `0.0.0.0`; modelo e navegador não anotados).
+- **NÃO VERIFICADO:** os dois sistemas (Safari/iOS e Chrome/Android), prompt do firewall em outro PC, "Adicionar à tela inicial" (no Android, sem HTTPS, vira atalho e não app instalado), IP mostrado em máquina com várias placas de rede (usa a rota padrão), queda do Wi-Fi de verdade (o vigia de 3 s; no teste a rede foi cortada pelo navegador), bateria e tela apagando no meio do set.
 - Fora deste lote: app instalável de verdade e tela sempre acesa (exigem HTTPS); keep-alive HTTP (entra se o Wi-Fi real mostrar atraso nos comandos).
 
 ### Roteiro curto de teste com o celular de verdade
