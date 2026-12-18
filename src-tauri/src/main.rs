@@ -470,6 +470,7 @@ struct RemoteStatus {
     running: bool,
     bind: String,
     clients: usize,
+    list: Vec<serde_json::Value>, // { name, exp, online } (sem token: o status vai para o relatório de bug)
     received: u64,
     rejected: u64,
 }
@@ -481,10 +482,11 @@ struct PairCode {
     secs: u64,
 }
 
-/// Liga o serviço remoto (um por vez). `bind` vazio = 127.0.0.1; 0.0.0.0 abre para a rede local.
+/// Liga o serviço remoto (um por vez). `bind` vazio = 127.0.0.1; 0.0.0.0 abre para a rede local. `clients` = os
+/// pareamentos guardados pela janela de controle (`remote_clients`), que voltam a valer até vencer (12 h).
 /// Eventos na janela de controle: `remote` `{ addr, args, client }`, `remote-paired` (nome), `remote-revoked`.
 #[tauri::command]
-fn remote_start(app: AppHandle, bind: String, port: u16) -> Result<String, String> {
+fn remote_start(app: AppHandle, bind: String, port: u16, clients: Option<serde_json::Value>) -> Result<String, String> {
     use doublek_lib::remote::Event;
     let mut cur = REMOTE.lock().unwrap();
     if let Some(s) = &*cur {
@@ -501,6 +503,9 @@ fn remote_start(app: AppHandle, bind: String, port: u16) -> Result<String, Strin
             Event::Revoked => app.emit_to("control", "remote-revoked", ()),
         };
     })?;
+    if let Some(c) = clients {
+        srv.shared.restore(&c);
+    }
     let addr = srv.addr.to_string();
     *cur = Some(srv);
     Ok(addr)
@@ -522,10 +527,11 @@ fn remote_status() -> RemoteStatus {
             running: true,
             bind: s.addr.to_string(),
             clients: s.shared.clients(),
+            list: s.shared.list(),
             received: s.shared.received.load(Relaxed),
             rejected: s.shared.rejected.load(Relaxed),
         },
-        None => RemoteStatus { running: false, bind: String::new(), clients: 0, received: 0, rejected: 0 },
+        None => RemoteStatus { running: false, bind: String::new(), clients: 0, list: vec![], received: 0, rejected: 0 },
     }
 }
 
@@ -545,11 +551,31 @@ fn remote_revoke_all() {
     }
 }
 
-/// O que o celular vê em `GET /state` (a janela de controle manda 1×/s com o remoto ligado).
+/// Desconecta um celular pelo nome.
+#[tauri::command]
+fn remote_revoke(name: String) -> bool {
+    REMOTE.lock().unwrap().as_ref().is_some_and(|s| s.shared.revoke(&name))
+}
+
+/// Pareamentos válidos com token, para a janela de controle guardar (e devolver no `remote_start`).
+#[tauri::command]
+fn remote_clients() -> serde_json::Value {
+    REMOTE.lock().unwrap().as_ref().map_or(serde_json::Value::Null, |s| s.shared.tokens())
+}
+
+/// O que o celular vê em `GET /state` e recebe pelo stream: a janela de controle manda quando muda.
 #[tauri::command]
 fn remote_set_state(state: serde_json::Value) {
     if let Some(s) = &*REMOTE.lock().unwrap() {
         s.shared.set_state(state);
+    }
+}
+
+/// Como a tela do celular se monta (abas, seções, controles).
+#[tauri::command]
+fn remote_set_schema(schema: serde_json::Value) {
+    if let Some(s) = &*REMOTE.lock().unwrap() {
+        s.shared.set_schema(schema);
     }
 }
 
@@ -697,6 +723,9 @@ fn main() {
             remote_pair_code,
             remote_revoke_all,
             remote_set_state,
+            remote_set_schema,
+            remote_revoke,
+            remote_clients,
             spout_start,
             spout_stop,
             spout_status,

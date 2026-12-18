@@ -1,37 +1,48 @@
 //! Controle remoto local (DK-081): servidor HTTP/1.1 mínimo, só com a std, base para o celular (DK-082).
 //! Desligado por padrão; 127.0.0.1 a menos que o operador abra para a rede. Pareamento: o app mostra um código de
-//! 6 dígitos (2 min); `POST /pair` troca o código por um token de sessão (só na memória: desligar ou reiniciar o app
-//! desconecta todo mundo). Comandos no mesmo formato do OSC, `{ addr, args }`: o mapa é o `oscToCommand` do front.
+//! 6 dígitos (2 min); `POST /pair` troca o código por um token que vale 12 h. A janela de controle guarda os tokens e
+//! devolve com `restore` ao religar: reiniciar o app não desconecta o celular. Comandos no mesmo formato do OSC,
+//! `{ addr, args }`: o mapa é o `oscToCommand` do front. O estado chega ao celular empurrado por `GET /events` (SSE).
 
 use serde_json::{json, Value};
+use std::borrow::Cow;
 use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
-use std::sync::{mpsc, Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::{mpsc, Arc, Condvar, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const DEFAULT_PORT: u16 = 8008;
 pub const MAX_BODY: usize = 4096;
 const MAX_HEAD: usize = 8192;
-/// Pedidos por segundo por token (um celular mandando fader + /state sobra).
-pub const MAX_PER_SEC: u32 = 20;
+/// Pedidos por segundo por token (sem polling desde o SSE: sobra para faders).
+pub const MAX_PER_SEC: u32 = 40;
 pub const CODE_SECS: u64 = 120;
+/// Quanto vale um pareamento (uma noite de show).
+pub const TOKEN_SECS: u64 = 12 * 3600;
+/// Celulares pareados ao mesmo tempo.
+pub const MAX_CLIENTS: usize = 8;
 const MAX_FAILS: u32 = 5;
 const BLOCK: Duration = Duration::from_secs(60);
 const MAX_CONNS: usize = 32;
 /// Prazo do pedido INTEIRO (cabeçalho + corpo), não de cada leitura: quem manda 1 byte por segundo (slowloris)
 /// não segura uma conexão por mais que isso.
 const REQ_DEADLINE: Duration = Duration::from_secs(2);
+/// Sem novidade, o stream manda `ping` neste intervalo: o celular sabe que a conexão está viva.
+const PING: Duration = Duration::from_secs(2);
 // tela do celular (DK-082): HTML + JS + CSS embutidos no exe, servidos como arquivos separados para a CSP ficar
 // estrita (nada inline); sem framework, funciona offline
 const PAGE: &str = include_str!("remote.html");
 const JS: &str = include_str!("remote.js");
 const CSS: &str = include_str!("remote.css");
+const ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
+const MANIFEST: &str = r##"{"name":"DoubleK remoto","short_name":"DoubleK","start_url":"/","display":"standalone","orientation":"any","background_color":"#0b0b10","theme_color":"#0b0b10","icons":[{"src":"/icon.png","sizes":"256x256","type":"image/png"}]}"##;
 
 #[derive(Debug)]
 pub struct Req {
     pub method: String,
     pub path: String,
+    pub query: String,
     pub headers: Vec<(String, String)>, // nomes em minúsculas
     pub body: Vec<u8>,
 }
@@ -39,6 +50,10 @@ pub struct Req {
 impl Req {
     fn header(&self, k: &str) -> Option<&str> {
         self.headers.iter().find(|(n, _)| n == k).map(|(_, v)| v.as_str())
+    }
+    /// Token do `Authorization: Bearer` ou do `?t=` (o EventSource não manda cabeçalho).
+    fn token(&self) -> Option<&str> {
+        self.header("authorization").and_then(|h| h.strip_prefix("Bearer ")).or_else(|| self.query.split('&').find_map(|p| p.strip_prefix("t=")))
     }
 }
 
@@ -69,7 +84,7 @@ pub fn read_request(r: &mut impl Read) -> Result<Req, (u16, &'static str)> {
     let head = std::str::from_utf8(&buf[..head_end]).map_err(|_| (400, "cabeçalho não é texto"))?;
     let mut lines = head.split("\r\n");
     let mut first = lines.next().unwrap_or("").split(' ');
-    let (method, path) = match (first.next(), first.next(), first.next(), first.next()) {
+    let (method, target) = match (first.next(), first.next(), first.next(), first.next()) {
         (Some(m), Some(p), Some(v), None) if !m.is_empty() && p.starts_with('/') && v.starts_with("HTTP/1.") => (m, p),
         _ => return Err((400, "linha de pedido inválida")),
     };
@@ -78,7 +93,8 @@ pub fn read_request(r: &mut impl Read) -> Result<Req, (u16, &'static str)> {
         let (k, v) = l.split_once(':').ok_or((400, "cabeçalho sem dois-pontos"))?;
         headers.push((k.trim().to_ascii_lowercase(), v.trim().to_string()));
     }
-    let mut req = Req { method: method.into(), path: path.split('?').next().unwrap_or(path).into(), headers, body: vec![] };
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    let mut req = Req { method: method.into(), path: path.into(), query: query.into(), headers, body: vec![] };
     if req.header("transfer-encoding").is_some() {
         return Err((501, "Transfer-Encoding não suportado: mande Content-Length"));
     }
@@ -105,15 +121,21 @@ pub fn read_request(r: &mut impl Read) -> Result<Req, (u16, &'static str)> {
 pub struct Resp {
     pub status: u16,
     pub ctype: &'static str,
-    pub body: String,
+    pub body: Cow<'static, [u8]>,
 }
 
 impl Resp {
     fn json(status: u16, v: Value) -> Resp {
-        Resp { status, ctype: "application/json", body: v.to_string() }
+        Resp { status, ctype: "application/json", body: v.to_string().into_bytes().into() }
     }
     fn err(status: u16, msg: &str) -> Resp {
         Resp::json(status, json!({ "error": msg }))
+    }
+    fn file(ctype: &'static str, body: &'static [u8]) -> Resp {
+        Resp { status: 200, ctype, body: body.into() }
+    }
+    pub fn text(&self) -> &str {
+        std::str::from_utf8(&self.body).unwrap_or("")
     }
     fn bytes(&self) -> Vec<u8> {
         let reason = match self.status {
@@ -121,19 +143,28 @@ impl Resp {
             405 => "Method Not Allowed", 408 => "Request Timeout", 413 => "Payload Too Large", 429 => "Too Many Requests",
             431 => "Request Header Fields Too Large", 501 => "Not Implemented", _ => "Error",
         };
+        let charset = if self.ctype.starts_with("image/") { "" } else { "; charset=utf-8" };
         // sem Access-Control-Allow-*: navegador de outra origem não lê nada e não passa do preflight (OPTIONS = 405)
-        format!(
-            "HTTP/1.1 {} {reason}\r\nContent-Type: {}; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\
+        let mut out = format!(
+            "HTTP/1.1 {} {reason}\r\nContent-Type: {}{charset}\r\nContent-Length: {}\r\nConnection: close\r\n\
              Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n\
-             Content-Security-Policy: {CSP}\r\n\r\n{}",
-            self.status, self.ctype, self.body.len(), self.body
+             Content-Security-Policy: {CSP}\r\n\r\n",
+            self.status, self.ctype, self.body.len()
         )
-        .into_bytes()
+        .into_bytes();
+        out.extend_from_slice(&self.body);
+        out
     }
 }
 
 /// Só arquivos deste servidor, nada inline, sem frames, sem formulário para fora.
-const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/// O que a conexão faz: responde uma vez, ou vira stream de eventos do cliente (`gen` = qual stream dele vale).
+pub enum Reply {
+    Resp(Resp),
+    Stream { token: String, gen: u64 },
+}
 
 /// O que a janela de controle precisa saber. `Cmd` = `{ addr, args, client }`.
 pub enum Event {
@@ -152,15 +183,29 @@ struct Pairing {
 struct Client {
     token: String,
     name: String,
+    exp: u64, // hora Unix (s) em que o pareamento vence
     window: Instant,
     count: u32,
+    gen: u64,      // stream atual; um novo derruba o anterior
+    seen: Instant, // último pedido ou evento entregue
+}
+
+/// Estado e esquema da tela do celular, com versões: cada stream manda o que mudou desde a última vez.
+#[derive(Default)]
+struct Feed {
+    state: Value,
+    schema: Value,
+    sv: u64,
+    kv: u64,
 }
 
 /// Estado do servidor (pareamento, tokens, estado do show) e as rotas. Sem rede: os testes chamam `handle` direto.
 pub struct Shared {
     pair: Mutex<Pairing>,
     clients: Mutex<Vec<Client>>,
-    state: Mutex<Value>,
+    feed: Mutex<Feed>,
+    changed: Condvar, // estado/esquema novo, revogação ou stop: acorda os streams
+    stopped: AtomicBool,
     pub received: AtomicU64,
     pub rejected: AtomicU64,
     next: AtomicU32,
@@ -189,10 +234,26 @@ fn same(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |x, (p, q)| x | (p ^ q)) == 0
 }
 
+fn now_unix() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
 /// Host precisa ser um IP (ou localhost): página de outro domínio apontado para cá (DNS rebinding) é recusada.
 fn host_ok(h: &str) -> bool {
     let name = if let Some(rest) = h.strip_prefix('[') { rest.split(']').next().unwrap_or("") } else { h.rsplit_once(':').map_or(h, |(n, _)| n) };
     name == "localhost" || name.parse::<IpAddr>().is_ok()
+}
+
+/// Host e Origin de quem pede (vale para todas as rotas).
+fn guard(req: &Req) -> Result<(), Resp> {
+    let host = req.header("host").unwrap_or("");
+    if !host_ok(host) {
+        return Err(Resp::err(403, "Host inválido: use o IP do computador"));
+    }
+    if req.header("origin").is_some_and(|o| o != format!("http://{host}")) {
+        return Err(Resp::err(403, "origem não permitida"));
+    }
+    Ok(())
 }
 
 impl Shared {
@@ -200,7 +261,9 @@ impl Shared {
         Shared {
             pair: Mutex::default(),
             clients: Mutex::default(),
-            state: Mutex::new(json!({})),
+            feed: Mutex::new(Feed { state: json!({}), schema: json!({}), ..Default::default() }),
+            changed: Condvar::new(),
+            stopped: AtomicBool::new(false),
             received: AtomicU64::new(0),
             rejected: AtomicU64::new(0),
             next: AtomicU32::new(1),
@@ -217,19 +280,83 @@ impl Shared {
         code
     }
 
-    /// Desconecta todos os clientes (os tokens deixam de valer na hora).
+    /// Desconecta todos os clientes (os tokens deixam de valer na hora; os streams recebem `bye`).
     pub fn revoke_all(&self) {
         self.clients.lock().unwrap().clear();
+        self.changed.notify_all();
         (self.on_event)(Event::Revoked);
     }
 
-    pub fn clients(&self) -> usize {
-        self.clients.lock().unwrap().len()
+    /// Desconecta um cliente pelo nome. false = não existe.
+    pub fn revoke(&self, name: &str) -> bool {
+        let mut cs = self.clients.lock().unwrap();
+        let n = cs.len();
+        cs.retain(|c| c.name != name);
+        let gone = cs.len() < n;
+        drop(cs);
+        if gone {
+            self.changed.notify_all();
+            (self.on_event)(Event::Revoked);
+        }
+        gone
     }
 
-    /// O que `GET /state` devolve; a janela de controle atualiza 1×/s.
+    /// Clientes válidos (os vencidos saem aqui).
+    fn live(&self) -> std::sync::MutexGuard<'_, Vec<Client>> {
+        let mut cs = self.clients.lock().unwrap();
+        let now = now_unix();
+        cs.retain(|c| c.exp > now);
+        cs
+    }
+
+    pub fn clients(&self) -> usize {
+        self.live().len()
+    }
+
+    /// Para a tela do app: nome, vencimento (hora Unix) e se falou com o servidor nos últimos 5 s. Sem token.
+    pub fn list(&self) -> Vec<Value> {
+        self.live().iter().map(|c| json!({ "name": c.name, "exp": c.exp, "online": c.seen.elapsed() < Duration::from_secs(5) })).collect()
+    }
+
+    /// Para a janela de controle guardar e devolver em `restore` (reiniciar o app não desconecta ninguém).
+    pub fn tokens(&self) -> Value {
+        Value::Array(self.live().iter().map(|c| json!({ "token": c.token, "name": c.name, "exp": c.exp })).collect())
+    }
+
+    /// Recoloca pareamentos guardados: só token de 64 hex, nome curto, não vencido, sem repetir, até MAX_CLIENTS.
+    pub fn restore(&self, saved: &Value) {
+        let now = now_unix();
+        let mut cs = self.live();
+        for v in saved.as_array().into_iter().flatten() {
+            let (Some(token), Some(name), Some(exp)) = (v["token"].as_str(), v["name"].as_str(), v["exp"].as_u64()) else { continue };
+            let ok = token.len() == 64 && token.bytes().all(|b| b.is_ascii_hexdigit()) && name.len() <= 64 && exp > now && exp <= now + TOKEN_SECS;
+            if !ok || cs.len() >= MAX_CLIENTS || cs.iter().any(|c| c.token == token || c.name == name) {
+                continue;
+            }
+            // "celular N (IP)": o próximo número continua depois dos restaurados (nomes não repetem)
+            if let Some(n) = name.strip_prefix("celular ").and_then(|r| r.split(' ').next()).and_then(|n| n.parse::<u32>().ok()) {
+                self.next.fetch_max(n.saturating_add(1), Relaxed);
+            }
+            cs.push(Client { token: token.into(), name: name.into(), exp, window: Instant::now(), count: 0, gen: 0, seen: Instant::now().checked_sub(Duration::from_secs(60)).unwrap_or_else(Instant::now) });
+        }
+    }
+
+    /// O que `GET /state` devolve e o stream empurra; a janela de controle manda quando muda.
     pub fn set_state(&self, v: Value) {
-        *self.state.lock().unwrap() = v;
+        let mut f = self.feed.lock().unwrap();
+        if f.state != v {
+            (f.state, f.sv) = (v, f.sv + 1);
+            self.changed.notify_all();
+        }
+    }
+
+    /// Como a tela do celular se monta (abas, seções, controles); vem do front, uma vez.
+    pub fn set_schema(&self, v: Value) {
+        let mut f = self.feed.lock().unwrap();
+        if f.schema != v {
+            (f.schema, f.kv) = (v, f.kv + 1);
+            self.changed.notify_all();
+        }
     }
 
     pub fn handle(&self, req: &Req, peer: IpAddr) -> Resp {
@@ -240,28 +367,47 @@ impl Shared {
         r
     }
 
-    fn route(&self, req: &Req, peer: IpAddr) -> Resp {
-        let host = req.header("host").unwrap_or("");
-        if !host_ok(host) {
-            return Resp::err(403, "Host inválido: use o IP do computador");
+    /// Como `handle`, mas `GET /events` com token válido vira stream.
+    pub fn reply(&self, req: &Req, peer: IpAddr) -> Reply {
+        if !(req.method == "GET" && req.path == "/events") {
+            return Reply::Resp(self.handle(req, peer));
         }
-        if req.header("origin").is_some_and(|o| o != format!("http://{host}")) {
-            return Resp::err(403, "origem não permitida");
+        if let Err(r) = guard(req).and_then(|_| self.auth(req)) {
+            self.rejected.fetch_add(1, Relaxed);
+            return Reply::Resp(r);
+        }
+        let token = req.token().unwrap_or("").to_string();
+        let gen = {
+            let mut cs = self.clients.lock().unwrap();
+            let Some(c) = cs.iter_mut().find(|c| same(&c.token, &token)) else { return Reply::Resp(Resp::err(401, "desconectado pelo app")) };
+            c.gen += 1;
+            c.gen
+        };
+        self.changed.notify_all(); // o stream anterior deste cliente sai já
+        Reply::Stream { token, gen }
+    }
+
+    fn route(&self, req: &Req, peer: IpAddr) -> Resp {
+        if let Err(r) = guard(req) {
+            return r;
         }
         match (req.method.as_str(), req.path.as_str()) {
-            ("GET", "/") => Resp { status: 200, ctype: "text/html", body: PAGE.into() },
-            ("GET", "/app.js") => Resp { status: 200, ctype: "text/javascript", body: JS.into() },
-            ("GET", "/app.css") => Resp { status: 200, ctype: "text/css", body: CSS.into() },
+            ("GET", "/") => Resp::file("text/html", PAGE.as_bytes()),
+            ("GET", "/app.js") => Resp::file("text/javascript", JS.as_bytes()),
+            ("GET", "/app.css") => Resp::file("text/css", CSS.as_bytes()),
+            ("GET", "/icon.png") => Resp::file("image/png", ICON),
+            ("GET", "/manifest.webmanifest") => Resp::file("application/manifest+json", MANIFEST.as_bytes()),
             ("POST", "/pair") => self.pair(req, peer),
             ("POST", "/cmd") => match self.auth(req) {
                 Ok(client) => self.cmd(req, client),
                 Err(r) => r,
             },
             ("GET", "/state") => match self.auth(req) {
-                Ok(_) => Resp::json(200, self.state.lock().unwrap().clone()),
+                Ok(_) => Resp::json(200, self.feed.lock().unwrap().state.clone()),
                 Err(r) => r,
             },
-            (_, "/" | "/app.js" | "/app.css" | "/pair" | "/cmd" | "/state") => Resp::err(405, "método não permitido"),
+            ("GET", "/events") => Resp::err(400, "abra com EventSource"), // o stream sai em `reply`
+            (_, "/" | "/app.js" | "/app.css" | "/icon.png" | "/manifest.webmanifest" | "/pair" | "/cmd" | "/state" | "/events") => Resp::err(405, "método não permitido"),
             _ => Resp::err(404, "não encontrado"),
         }
     }
@@ -273,6 +419,9 @@ impl Shared {
             _ => None,
         });
         let Some(code) = code else { return Resp::err(400, "mande {\"code\":\"123456\"}") };
+        if self.clients() >= MAX_CLIENTS {
+            return Resp::err(403, "já há 8 celulares pareados: desconecte um no app");
+        }
         let now = Instant::now();
         {
             let mut p = self.pair.lock().unwrap();
@@ -294,24 +443,48 @@ impl Shared {
         random(&mut t);
         let token: String = t.iter().map(|b| format!("{b:02x}")).collect();
         let name = format!("celular {} ({peer})", self.next.fetch_add(1, Relaxed));
-        self.clients.lock().unwrap().push(Client { token: token.clone(), name: name.clone(), window: now, count: 0 });
+        let exp = now_unix() + TOKEN_SECS;
+        self.clients.lock().unwrap().push(Client { token: token.clone(), name: name.clone(), exp, window: now, count: 0, gen: 0, seen: now });
         (self.on_event)(Event::Paired(name.clone()));
-        Resp::json(200, json!({ "token": token, "client": name }))
+        Resp::json(200, json!({ "token": token, "client": name, "exp": exp }))
     }
 
-    /// Token válido + limite de taxa por token → nome do cliente.
+    /// Token válido e não vencido + limite de taxa por token → nome do cliente.
     fn auth(&self, req: &Req) -> Result<String, Resp> {
-        let t = req.header("authorization").and_then(|h| h.strip_prefix("Bearer ")).ok_or_else(|| Resp::err(401, "sem token: pareie primeiro"))?;
+        let t = req.token().ok_or_else(|| Resp::err(401, "sem token: pareie primeiro"))?;
         let mut cs = self.clients.lock().unwrap();
-        let c = cs.iter_mut().find(|c| same(&c.token, t)).ok_or_else(|| Resp::err(401, "token inválido ou desconectado"))?;
+        let i = cs.iter().position(|c| same(&c.token, t)).ok_or_else(|| Resp::err(401, "token inválido ou desconectado"))?;
+        if cs[i].exp <= now_unix() {
+            cs.remove(i);
+            return Err(Resp::err(401, "pareamento venceu (12 h): pareie de novo"));
+        }
+        let c = &mut cs[i];
         if c.window.elapsed() >= Duration::from_secs(1) {
             (c.window, c.count) = (Instant::now(), 0);
         }
         if c.count >= MAX_PER_SEC {
-            return Err(Resp::err(429, "devagar: mais de 20 pedidos por segundo"));
+            return Err(Resp::err(429, "devagar: mais de 40 pedidos por segundo"));
         }
         c.count += 1;
+        c.seen = Instant::now();
         Ok(c.name.clone())
+    }
+
+    /// O stream (`token`, `gen`) ainda vale? Err = motivo do `bye`.
+    fn stream_ok(&self, token: &str, gen: u64) -> Result<(), &'static str> {
+        if self.stopped.load(Relaxed) {
+            return Err("serviço desligado no app");
+        }
+        let mut cs = self.clients.lock().unwrap();
+        let c = cs.iter_mut().find(|c| same(&c.token, token)).ok_or("desconectado pelo app")?;
+        if c.exp <= now_unix() {
+            return Err("pareamento venceu (12 h): pareie de novo");
+        }
+        if c.gen != gen {
+            return Err("outra conexão deste celular assumiu");
+        }
+        c.seen = Instant::now();
+        Ok(())
     }
 
     /// Só a forma (endereço texto, até 16 argumentos `{t,v}` de tipo OSC); o resto quem confere é o `oscToCommand`.
@@ -332,6 +505,50 @@ impl Shared {
     }
 }
 
+/// Eventos para o celular até o stream deixar de valer (revogado, vencido, outro stream do mesmo token, stop) ou a
+/// escrita falhar (celular sumiu: o prazo de escrita é 3 s). Genérico em `Write` para testar sem rede.
+pub fn stream(w: &mut impl Write, sh: &Shared, token: &str, gen: u64) {
+    let head = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nConnection: close\r\nCache-Control: no-store\r\n\
+         X-Content-Type-Options: nosniff\r\nContent-Security-Policy: {CSP}\r\n\r\nretry: 1000\n\n"
+    );
+    if w.write_all(head.as_bytes()).and_then(|_| w.flush()).is_err() {
+        return;
+    }
+    let (mut sv, mut kv) = (u64::MAX, u64::MAX); // o 1º envio leva esquema e estado
+    loop {
+        if let Err(why) = sh.stream_ok(token, gen) {
+            let _ = w.write_all(format!("event: bye\ndata: {}\n\n", json!(why)).as_bytes()).and_then(|_| w.flush());
+            return;
+        }
+        let msg = {
+            let mut f = sh.feed.lock().unwrap();
+            let mut timed_out = false;
+            if f.sv == sv && f.kv == kv {
+                let (g, t) = sh.changed.wait_timeout(f, PING).unwrap();
+                (f, timed_out) = (g, t.timed_out());
+            }
+            let mut out = String::new();
+            if f.kv != kv {
+                kv = f.kv;
+                out += &format!("event: schema\ndata: {}\n\n", f.schema);
+            }
+            if f.sv != sv {
+                sv = f.sv;
+                out += &format!("event: state\ndata: {}\n\n", f.state);
+            }
+            if out.is_empty() && timed_out {
+                out += "event: ping\ndata: {}\n\n";
+            }
+            out
+        };
+        // acordou sem novidade (revogação, stop, stream novo): volta ao topo e confere antes de escrever
+        if !msg.is_empty() && w.write_all(msg.as_bytes()).and_then(|_| w.flush()).is_err() {
+            return;
+        }
+    }
+}
+
 pub struct Server {
     pub addr: SocketAddr,
     pub shared: Arc<Shared>,
@@ -340,12 +557,14 @@ pub struct Server {
 }
 
 impl Server {
-    /// Para de aceitar e solta a porta (até ~50 ms). Os tokens morrem junto com o `Shared`; as conexões em curso
+    /// Para de aceitar e solta a porta (até ~50 ms). Os streams recebem `bye` e saem; as conexões em curso
     /// terminam sozinhas no prazo delas.
     /// No Windows a saída de uma thread disputa uma trava do sistema com as threads que nascem e morrem ao lado; com a
     /// CPU cheia, esperar o `join` chegou a levar segundos. Por isso o `stop` espera só o aviso de "porta fechada".
     pub fn stop(self) {
         self.stop.store(true, Relaxed);
+        self.shared.stopped.store(true, Relaxed);
+        self.shared.changed.notify_all();
         let _ = self.closed.recv(); // Err = a thread caiu antes de avisar: a porta também já foi solta
     }
 }
@@ -370,11 +589,20 @@ impl Read for Deadline<'_> {
 fn serve_conn(mut s: TcpStream, peer: SocketAddr, sh: &Shared) {
     let _ = s.set_nonblocking(false);
     let _ = s.set_write_timeout(Some(Duration::from_secs(3)));
-    let resp = match read_request(&mut Deadline { s: &s, until: Instant::now() + REQ_DEADLINE }) {
-        Ok(req) => sh.handle(&req, peer.ip()),
+    let reply = match read_request(&mut Deadline { s: &s, until: Instant::now() + REQ_DEADLINE }) {
+        Ok(req) => sh.reply(&req, peer.ip()),
         Err((status, msg)) => {
             sh.rejected.fetch_add(1, Relaxed);
-            Resp::err(status, msg)
+            Reply::Resp(Resp::err(status, msg))
+        }
+    };
+    let resp = match reply {
+        Reply::Resp(r) => r,
+        Reply::Stream { token, gen } => {
+            let _ = s.set_nodelay(true);
+            stream(&mut s, sh, &token, gen);
+            let _ = s.shutdown(std::net::Shutdown::Both);
+            return;
         }
     };
     let _ = s.write_all(&resp.bytes());
@@ -385,7 +613,8 @@ fn serve_conn(mut s: TcpStream, peer: SocketAddr, sh: &Shared) {
 }
 
 /// Abre a porta já (mesmas mensagens do OSC) e atende numa thread própria; cada conexão numa thread curta
-/// (até 32 ao mesmo tempo, 2 s para o pedido inteiro), uma resposta por conexão.
+/// (até 32 ao mesmo tempo, 2 s para o pedido inteiro), uma resposta por conexão — menos o stream de eventos, que
+/// fica aberto (um por celular).
 pub fn serve(bind: SocketAddr, on_event: impl Fn(Event) + Send + Sync + 'static) -> Result<Server, String> {
     let l = TcpListener::bind(bind).map_err(|e| crate::osc::bind_error(bind, e))?;
     l.set_nonblocking(true).map_err(|e| e.to_string())?;
@@ -449,7 +678,7 @@ mod tests {
         if let Some(t) = token {
             headers.push(("authorization".into(), format!("Bearer {t}")));
         }
-        Req { method: method.into(), path: path.into(), headers, body: body.into() }
+        Req { method: method.into(), path: path.into(), query: String::new(), headers, body: body.into() }
     }
     fn shared() -> (Shared, mpsc::Receiver<String>) {
         let (tx, rx) = mpsc::channel();
@@ -464,8 +693,8 @@ mod tests {
     fn pair(sh: &Shared) -> String {
         let code = sh.pair_code();
         let r = sh.handle(&req("POST", "/pair", None, &format!(r#"{{"code":"{code}"}}"#)), IP);
-        assert_eq!(r.status, 200, "{}", r.body);
-        serde_json::from_str::<Value>(&r.body).unwrap()["token"].as_str().unwrap().to_string()
+        assert_eq!(r.status, 200, "{}", r.text());
+        serde_json::from_str::<Value>(r.text()).unwrap()["token"].as_str().unwrap().to_string()
     }
 
     #[test]
@@ -498,16 +727,16 @@ mod tests {
     fn rotas_metodos_e_origem() {
         let (sh, _rx) = shared();
         let r = sh.handle(&req("GET", "/", None, ""), IP);
-        assert!(r.status == 200 && r.ctype == "text/html" && r.body.contains(r#"src="/app.js""#) && r.body.contains(r#"href="/app.css""#));
+        assert!(r.status == 200 && r.ctype == "text/html" && r.text().contains(r#"src="/app.js""#) && r.text().contains(r#"href="/app.css""#));
         let js = sh.handle(&req("GET", "/app.js", None, ""), IP);
-        assert!(js.status == 200 && js.ctype == "text/javascript" && js.body.contains("/doublek/v1/"));
+        assert!(js.status == 200 && js.ctype == "text/javascript" && js.text().contains("/doublek/v1/"));
         let css = sh.handle(&req("GET", "/app.css", None, ""), IP);
         assert!(css.status == 200 && css.ctype == "text/css");
-        assert!(PAGE.len() + JS.len() + CSS.len() <= 40 * 1024, "tela do celular passou de 40 KB");
+        assert!(PAGE.len() + JS.len() + CSS.len() <= 64 * 1024, "tela do celular passou de 64 KB");
         assert!(!PAGE.contains("<script>") && !PAGE.contains("<style") && !PAGE.contains(" style=") && !PAGE.contains(" onclick"), "nada inline (CSP)");
         let raw = String::from_utf8(js.bytes()).unwrap();
         assert!(raw.contains("Content-Type: text/javascript; charset=utf-8") && raw.contains("script-src 'self'") && !raw.contains("unsafe-inline"));
-        for p in ["/app.js.map", "/remote.rs", "/../Cargo.toml", "/app.css/x", "/favicon.ico"] {
+        for p in ["/app.js.map", "/remote.rs", "/icon.png/x", "/../Cargo.toml", "/app.css/x", "/favicon.ico"] {
             assert_eq!(sh.handle(&req("GET", p, None, ""), IP).status, 404, "{p}");
         }
         assert_eq!(sh.handle(&req("POST", "/app.js", None, ""), IP).status, 405);
@@ -551,7 +780,7 @@ mod tests {
         }
         sh.set_state(json!({ "bpm": 145.0, "blackout": true }));
         let r = sh.handle(&req("GET", "/state", Some(&t), ""), IP);
-        assert_eq!((r.status, serde_json::from_str::<Value>(&r.body).unwrap()), (200, json!({ "bpm": 145.0, "blackout": true })));
+        assert_eq!((r.status, serde_json::from_str::<Value>(r.text()).unwrap()), (200, json!({ "bpm": 145.0, "blackout": true })));
         assert_eq!(sh.received.load(Relaxed), 1);
         // código é de uso único; outro celular precisa de código novo
         let t2 = pair(&sh);
@@ -585,7 +814,7 @@ mod tests {
         let code = sh.pair_code();
         let n: u32 = code.parse().unwrap();
         assert_eq!(sh.handle(&req("POST", "/pair", None, &format!(r#"{{"code":{n}}}"#)), IP).status, 200);
-        // 20 pedidos/s por token
+        // 40 pedidos/s por token
         let t = pair(&sh);
         for _ in 0..MAX_PER_SEC {
             assert_eq!(sh.handle(&req("GET", "/state", Some(&t), ""), IP).status, 200);
@@ -655,6 +884,7 @@ mod tests {
             post("/pair", "", r#"{"code":"123456"}"#),
             post("/cmd", &format!("Authorization: Bearer {token}\r\n"), r#"{"addr":"/doublek/v1/blackout","args":[{"t":"T","v":true}]}"#),
             format!("GET /state HTTP/1.1\r\nHost: 127.0.0.1:8008\r\nAuthorization: Bearer {token}\r\nOrigin: http://127.0.0.1:8008\r\n\r\n"),
+            format!("GET /events?t={token} HTTP/1.1\r\nHost: 127.0.0.1:8008\r\n\r\n"),
         ];
         let mut r = rng(0x9E37_79B9);
         let (mut worst, mut read_ok) = (Duration::ZERO, 0);
@@ -674,7 +904,7 @@ mod tests {
             }
             let run = || {
                 let t = Instant::now();
-                let ok = read_request(&mut b.as_slice()).map(|req| drop(sh.handle(&req, IP))).is_ok();
+                let ok = read_request(&mut b.as_slice()).map(|req| drop(sh.reply(&req, IP))).is_ok();
                 (ok, t.elapsed())
             };
             let (ok, mut dt) = run();
@@ -772,5 +1002,168 @@ mod tests {
         let srv = serve(addr, |_| {}).unwrap();
         assert!(get(&token).starts_with("HTTP/1.1 401"), "token velho depois de religar");
         srv.stop();
+    }
+
+    /// Escritor que guarda tudo (o stream sem rede).
+    #[derive(Clone, Default)]
+    struct Sink(Arc<Mutex<Vec<u8>>>);
+    impl Write for Sink {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(b);
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    impl Sink {
+        fn text(&self) -> String {
+            String::from_utf8_lossy(&self.0.lock().unwrap()).into_owned()
+        }
+    }
+    fn until(mut f: impl FnMut() -> bool) -> bool {
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_secs(3) {
+            if f() {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        false
+    }
+    fn events(sh: &Shared, t: &str) -> Reply {
+        let mut r = req("GET", "/events", None, "");
+        r.query = format!("x=1&t={t}");
+        sh.reply(&r, IP)
+    }
+
+    #[test]
+    fn stream_empurra_esquema_estado_e_bye() {
+        let (sh, _rx) = shared();
+        let sh = Arc::new(sh);
+        let t = pair(&sh);
+        sh.set_schema(json!({ "tabs": ["Show"] }));
+        sh.set_state(json!({ "bpm": 140.0 }));
+        let Reply::Stream { token, gen } = events(&sh, &t) else { panic!("devia virar stream") };
+        let out = Sink::default();
+        let th = {
+            let (sh, mut out) = (sh.clone(), out.clone());
+            std::thread::spawn(move || stream(&mut out, &sh, &token, gen))
+        };
+        assert!(until(|| out.text().contains(r#"event: state"#)), "{}", out.text());
+        let s = out.text();
+        assert!(s.starts_with("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream") && s.contains(r#"event: schema
+data: {"tabs":["Show"]}"#) && s.contains(r#"data: {"bpm":140.0}"#), "{s}");
+        sh.set_state(json!({ "bpm": 140.0 })); // igual: nada novo
+        sh.set_state(json!({ "bpm": 141.0 }));
+        assert!(until(|| out.text().contains(r#"{"bpm":141.0}"#)));
+        assert_eq!(out.text().matches("event: state").count(), 2, "estado repetido não sai de novo");
+        assert!(until(|| out.text().contains("event: ping")), "ping sem novidade");
+        sh.revoke_all();
+        th.join().unwrap();
+        assert!(out.text().ends_with("event: bye\ndata: \"desconectado pelo app\"\n\n"), "{}", out.text());
+    }
+
+    #[test]
+    fn stream_novo_derruba_o_velho_e_vencido_sai() {
+        let (sh, _rx) = shared();
+        let t = pair(&sh);
+        let Reply::Stream { gen: g1, .. } = events(&sh, &t) else { panic!() };
+        let Reply::Stream { gen: g2, .. } = events(&sh, &t) else { panic!() };
+        let mut old = Sink::default();
+        stream(&mut old, &sh, &t, g1); // sai na hora
+        assert!(old.text().contains("outra conexão deste celular assumiu"));
+        assert!(sh.stream_ok(&t, g2).is_ok());
+        assert!(matches!(events(&sh, "ff"), Reply::Resp(r) if r.status == 401));
+        let mut o = req("GET", "/events", Some(&t), "");
+        o.headers.push(("origin".into(), "http://evil.example".into()));
+        assert!(matches!(sh.reply(&o, IP), Reply::Resp(r) if r.status == 403));
+        // 12 h depois
+        sh.clients.lock().unwrap()[0].exp = now_unix() - 1;
+        assert_eq!(sh.stream_ok(&t, g2), Err("pareamento venceu (12 h): pareie de novo"));
+        let r = sh.handle(&req("GET", "/state", Some(&t), ""), IP);
+        assert!(r.status == 401 && r.text().contains("venceu"), "{}", r.text());
+        assert_eq!(sh.clients(), 0, "vencido sai da lista");
+    }
+
+    #[test]
+    fn pareamento_guardado_volta_depois_de_religar() {
+        let (sh, _rx) = shared();
+        let t = pair(&sh);
+        let _t2 = pair(&sh);
+        let saved = sh.tokens();
+        let exp = saved[0]["exp"].as_u64().unwrap();
+        assert!(exp > now_unix() + TOKEN_SECS - 10 && exp <= now_unix() + TOKEN_SECS);
+        assert!(sh.list().iter().all(|c| c.get("token").is_none() && c["online"] == true), "lista da tela não leva token");
+        // "religou": Shared novo com o que foi guardado + lixo
+        let (sh2, _rx2) = shared();
+        let mut lixo = saved.as_array().unwrap().clone();
+        lixo.push(json!({ "token": "a".repeat(64), "name": "velho", "exp": now_unix() - 5 }));
+        lixo.push(json!({ "token": "zz", "name": "curto", "exp": now_unix() + 60 }));
+        lixo.push(json!({ "token": "b".repeat(64), "name": "longe", "exp": now_unix() + TOKEN_SECS + 3600 }));
+        lixo.push(saved[0].clone()); // repetido
+        lixo.push(json!("nada"));
+        sh2.restore(&Value::Array(lixo));
+        assert_eq!(sh2.clients(), 2);
+        assert_eq!(sh2.handle(&req("GET", "/state", Some(&t), ""), IP).status, 200);
+        assert!(sh2.list().iter().all(|c| c["online"] == false || c["name"] == saved[0]["name"]));
+        let t3 = pair(&sh2);
+        assert!(sh2.tokens().as_array().unwrap().iter().any(|c| c["token"] == t3.as_str() && c["name"].as_str().unwrap().starts_with("celular 3 ")), "numeração continua");
+        // desconectar um só
+        assert!(sh2.revoke(saved[0]["name"].as_str().unwrap()));
+        assert!(!sh2.revoke("ninguém"));
+        assert_eq!(sh2.handle(&req("GET", "/state", Some(&t), ""), IP).status, 401);
+        assert_eq!(sh2.clients(), 2);
+    }
+
+    #[test]
+    fn limite_de_celulares_icone_e_manifesto() {
+        let (sh, _rx) = shared();
+        for _ in 0..MAX_CLIENTS {
+            pair(&sh);
+        }
+        let code = sh.pair_code();
+        let r = sh.handle(&req("POST", "/pair", None, &format!(r#"{{"code":"{code}"}}"#)), IP);
+        assert!(r.status == 403 && r.text().contains("8 celulares"), "{}", r.text());
+        let i = sh.handle(&req("GET", "/icon.png", None, ""), IP);
+        assert!(i.status == 200 && i.body.starts_with(b"\x89PNG") && !String::from_utf8_lossy(&i.bytes()).contains("image/png; charset"));
+        let m = sh.handle(&req("GET", "/manifest.webmanifest", None, ""), IP);
+        let mv: Value = serde_json::from_str(m.text()).unwrap();
+        assert_eq!((m.status, mv["display"].as_str(), mv["icons"][0]["src"].as_str()), (200, Some("standalone"), Some("/icon.png")));
+        assert!(PAGE.contains(r#"href="/manifest.webmanifest""#));
+        assert!(String::from_utf8(m.bytes()).unwrap().contains("manifest-src 'self'"));
+    }
+
+    /// Celular de verdade em TCP: stream aberto recebe o estado novo na hora; `stop` manda `bye` e fecha.
+    #[test]
+    fn stream_em_tcp_real() {
+        let srv = serve("127.0.0.1:0".parse().unwrap(), |_| {}).unwrap();
+        let addr = srv.addr;
+        let t = pair(&srv.shared);
+        srv.shared.set_state(json!({ "n": 1 }));
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        s.write_all(format!("GET /events?t={t} HTTP/1.1\r\nHost: {addr}\r\nAccept: text/event-stream\r\n\r\n").as_bytes()).unwrap();
+        let mut got = String::new();
+        let mut read_until = |s: &mut TcpStream, pat: &str| {
+            let mut b = [0u8; 4096];
+            while !got.contains(pat) {
+                let n = s.read(&mut b).unwrap_or(0);
+                if n == 0 {
+                    break;
+                }
+                got += &String::from_utf8_lossy(&b[..n]);
+            }
+            got.contains(pat)
+        };
+        assert!(read_until(&mut s, r#"{"n":1}"#));
+        let t0 = Instant::now();
+        srv.shared.set_state(json!({ "n": 2 }));
+        assert!(read_until(&mut s, r#"{"n":2}"#));
+        assert!(t0.elapsed() < Duration::from_millis(500), "estado levou {:?}", t0.elapsed());
+        let t0 = Instant::now();
+        srv.stop();
+        assert!(read_until(&mut s, "event: bye"), "{got}");
+        assert!(t0.elapsed() < Duration::from_secs(1));
     }
 }
