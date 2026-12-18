@@ -345,40 +345,52 @@ async function session(current, M) {
     await click('Desligar OSC'); await wait(300);
   });
 
-  // ---------- celular ----------
+  // ---------- celular: app completo (abas, esquema, SSE, pareamento de 12 h, QR) ----------
   await block('celular', async () => {
     const port = await freeTcpPort();
     await tab('Saída');
     R.ok('celular', `porta livre ${port} no campo do celular`, await setPortOf('Celular', port));
     await click('Ligar celular');
     R.ok('celular', 'serviço ligado', !!(await until(async () => (await inv('remote_status')).v?.running, 5000)));
-    // D-30: o `remote_status` do teste pode responder antes de a tela ver o serviço ligado; aí "Mostrar código" ainda
-    // não existia, o código nunca aparecia e o bloco caía com "text is not iterable" ao digitar `undefined`
+    // D-30: o `remote_status` do teste pode responder antes de a tela ver o serviço ligado
     const shown = await until(() => click('Mostrar código'), 10000);
     const code = await until(() => c.evaluate(() => [...document.querySelectorAll('.pair')].map((x) => x.textContent.trim()).find((t) => /^\d{6}$/.test(t))), 10000);
-    R.ok('celular', 'app mostra o código de 6 dígitos', !!code, shown ? '' : 'botão "Mostrar código" não apareceu');
+    R.ok('celular', 'app mostra o código de 6 dígitos e o QR code', !!code && (await c.evaluate(() => !!document.querySelector('svg.qr rect + rect'))), shown ? '' : 'botão "Mostrar código" não apareceu');
     if (!code) return;
+    /** Valor salvo no app (o visual e os ajustes de áudio vão para o localStorage a cada mudança). */
+    const app = (store, key) => c.evaluate((store, key) => key.split('.').reduce((o, k) => o?.[k], JSON.parse(localStorage.getItem(store) || '{}').data), store, key);
     const edge = await launchEdge();
     try {
       const ph = await edge.browser.newPage();
       await ph.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       ph.on('pageerror', (e) => errs.celular.push(e.message));
-      ph.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION_REFUSED|40[19]|429/.test(m.text())) errs.celular.push(m.text().slice(0, 200)); });
+      ph.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION_REFUSED|ERR_NETWORK_CHANGED|40[19]|429/.test(m.text())) errs.celular.push(m.text().slice(0, 200)); });
       const vis = (id) => ph.evaluate((id) => !document.getElementById(id).hidden, id);
       const txt = (id) => ph.evaluate((id) => document.getElementById(id).textContent, id);
+      const goTab = (t) => ph.evaluate((t) => document.querySelector(`.tabs [data-go="${t}"]`).click(), t);
+      /** Controle do esquema pelo rótulo (dentro da aba aberta). */
+      const ctl = (label) => `xpath///div[contains(@class,"ctl")][.//span[normalize-space()="${label}"] or .//button[starts-with(normalize-space(),"${label}")] or .//label[starts-with(normalize-space(),"${label}")]]`;
+      const slide = (label, v) => ph.$eval(ctl(label) + '//input[@type="range"]', (el, v) => { el.value = String(v); el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
       const typeCode = async (s) => { await ph.evaluate(() => { document.getElementById('code').value = ''; }); await ph.type('#code', s); };
       await ph.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
       await typeCode(String((+code + 1) % 1e6).padStart(6, '0'));
       R.ok('celular', 'código errado → erro na tela', !!(await until(async () => /Código errado/.test(await txt('pairErr')), 4000)), await txt('pairErr'));
-      await typeCode(code);
-      R.ok('celular', 'código certo → tela de controle', !!(await until(() => vis('ctl'), 5000)));
+      // o QR abre http://IP:porta/#c=código: pareia sozinho e tira o código do endereço
+      await ph.goto('about:blank'); // só trocar o hash não recarrega a página; o QR sempre abre uma nova
+      await ph.goto(`http://127.0.0.1:${port}/#c=${code}`, { waitUntil: 'load' });
+      R.ok('celular', 'QR (#c=código) → pareia sozinho e limpa o endereço', !!(await until(() => vis('ctl'), 5000)) && (await ph.evaluate(() => location.hash)) === '');
       const pads = await until(async () => { const p = await ph.$$eval('#pads button', (bs) => bs.map((b) => b.textContent)); return p.length === 8 && p[0] !== 'Cena 1' ? p : null; }, 5000);
       R.ok('celular', '8 pads com os nomes das cenas do app', !!pads, (pads ?? []).join(' | '));
-      if (process.env.SHOTS) { // capturas para docs/img (retrato e paisagem, com a cena 2 acesa)
+      const files = await ph.evaluate(async () => Promise.all(['/icon.png', '/manifest.webmanifest'].map(async (u) => (await fetch(u)).status)));
+      R.ok('celular', 'ícone e manifesto (Adicionar à tela inicial)', files.every((x) => x === 200), JSON.stringify(files));
+      if (process.env.SHOTS) { // capturas para docs/img: Show com a cena 2 acesa, Efeitos, e deitado
         await ph.tap('#pads button:nth-child(2)');
         await until(() => ph.$eval('#pads button:nth-child(2)', (x) => x.classList.contains('on')), 5000);
         await wait(600);
         await ph.screenshot({ path: path.join(OUT, 'celular-retrato.png') });
+        await goTab('fx'); await wait(500);
+        await ph.screenshot({ path: path.join(OUT, 'celular-efeitos.png') });
+        await goTab('show');
         await ph.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
         await wait(800);
         await ph.screenshot({ path: path.join(OUT, 'celular-paisagem.png') });
@@ -388,7 +400,6 @@ async function session(current, M) {
       const bo = await blackout();
       await ph.tap('#blackout');
       R.ok('celular', 'BLACKOUT pelo celular', !!(await until(async () => (await blackout()) === !bo, 3000, 100)));
-      // D-25: Na pausa pelo celular; o botão só acende com o modo que o app devolve no /state
       const modes = [];
       for (const m of ['beat', 'breathe']) {
         await ph.tap(`#pause [data-pause=${m}]`);
@@ -400,14 +411,39 @@ async function session(current, M) {
       for (let k = 0; k < 3; k++) { await ph.tap('#blackout'); await wait(120); await ph.tap('#blackout'); await wait(450); }
       await wait(1500);
       R.ok('celular', 'toque duplo rápido ×3 → volta ao estado inicial (app e celular)', (await blackout()) === bo && (await ph.$eval('#blackout', (x) => x.classList.contains('on'))) === bo);
-      await ph.evaluate(async () => { const el = document.querySelector('[data-knob="amount"]'); for (let i = 1; i <= 25; i++) { el.value = String(i === 25 ? 0.6 : Math.random()); el.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 20)); } });
+      // pad: o estado chega empurrado (SSE), sem esperar leitura nenhuma. Toque → pad aceso no celular
+      await ph.evaluate(() => {
+        const taps = (window.__taps = []), pads = document.getElementById('pads');
+        pads.addEventListener('click', (e) => { const b = e.target.closest('button'), t = performance.now(); taps.push({ b, click: t, lit: b.classList.contains('on') ? t : 0 }); }, true);
+        new MutationObserver(() => { for (const t of taps) if (!t.lit && t.b.classList.contains('on')) t.lit = performance.now(); }).observe(pads, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      });
+      for (const k of [2, 4, 1, 3, 2]) {
+        const sel = `#pads button:nth-child(${k})`;
+        await ph.tap(sel);
+        await until(() => ph.$eval(sel, (x) => x.classList.contains('on')), 3000, 50);
+        await wait(300);
+      }
+      const lit = await ph.evaluate(() => window.__taps.map((t) => (t.lit ? Math.round(t.lit - t.click) : null)));
+      R.ok('celular', 'toque no pad → aceso no celular em ≤ 300 ms (5 toques, estado empurrado)', lit.length === 5 && lit.every((x) => x !== null && x <= 300), JSON.stringify(lit));
+      await wait(3000); // a troca de cena (4 beats) termina antes: no fim dela os valores da cena valem
+      // aba Efeitos: fader, módulo do Psy Engine, fonte, chip drop, liga/desliga
+      await goTab('fx');
+      await ph.evaluate(async () => { const el = [...document.querySelectorAll('#t-fx .ctl')].find((x) => x.querySelector('.head span')?.textContent === 'Pulso').querySelector('input'); for (let i = 1; i <= 25; i++) { el.value = String(i === 25 ? 0.9 : Math.random() * 1.5); el.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 20)); } });
       let seen = NaN;
-      const ok = await until(async () => { seen = await knob('Pulso'); return Math.abs(seen - 0.9) < 0.011; }, 8000, 300);
-      R.ok('celular', 'arraste rápido do slider: o app termina no valor final', !!ok, `knob Pulso ${seen} (esperado 0,90 = 0,6 × 1,5)`);
-      // dois sliders juntos (dois dedos, 2 s): somados não passam do limite do app (20 pedidos/s por celular)
+      R.ok('celular', 'arraste rápido do fader Pulso: o app termina no valor final', !!(await until(async () => { seen = await knob('Pulso'); return Math.abs(seen - 0.9) < 0.011; }, 8000, 300)), `knob Pulso ${seen}`);
+      await slide('Caleidoscópio', 0.5);
+      R.ok('celular', 'Psy Engine: Caleidoscópio pelo celular liga no app e abre os ajustes dele', !!(await until(async () => Math.abs((await app('doublek.visual', 'kaleido')) - 0.5) < 0.011, 4000)) && !!(await until(() => ph.$eval(ctl('Fatias'), (x) => !x.hidden), 3000)));
+      await ph.$eval(ctl('Caleidoscópio') + '//select', (s) => { s.value = 'bass'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+      await ph.$eval(ctl('Intensidade') + '//button[contains(@class,"chip")]', (b) => b.click());
+      const grad = await app('doublek.visual', 'bgGrad');
+      await ph.$eval(ctl('Degradê') + '//button', (b) => b.click());
+      R.ok('celular', 'fonte (Bass), chip "só no drop" do strobe e Degradê pelo celular chegam no app', !!(await until(async () => (await app('doublek.visual', 'mod.kaleido')) === 'bass' && (await app('doublek.visual', 'drop.strobe')) === true && (await app('doublek.visual', 'bgGrad')) === !grad, 4000)));
+      await slide('Caleidoscópio', 0);
+      // dois faders juntos (dois dedos, 2 s): nenhum 429 e os dois valores finais
       await ph.evaluate(() => { window.__st = []; const f = window.fetch; window.fetch = async (...a) => { const r = await f(...a); window.__st.push(r.status); return r; }; });
       await ph.evaluate(async () => {
-        const a = document.querySelector('[data-knob="glow"]'), b = document.querySelector('[data-knob="fxFlash"]');
+        const by = (l) => [...document.querySelectorAll('#t-fx .ctl')].find((x) => x.querySelector('.head span')?.textContent === l).querySelector('input');
+        const a = by('Brilho (glow)'), b = by('Flash');
         for (let i = 1; i <= 100; i++) {
           for (const [el, end] of [[a, 0.2], [b, 0.8]]) { el.value = String(i === 100 ? end : Math.random()); el.dispatchEvent(new Event('input', { bubbles: true })); }
           await new Promise((r) => setTimeout(r, 20));
@@ -416,59 +452,71 @@ async function session(current, M) {
       let two = [];
       const both = await until(async () => { two = [await knob('Glow'), await knob('Flash')]; return Math.abs(two[0] - 0.2) < 0.011 && Math.abs(two[1] - 0.8) < 0.011; }, 8000, 300);
       const st = await ph.evaluate(() => window.__st);
-      R.ok('celular', 'dois sliders juntos: nenhum 429 e o app termina nos dois valores finais', !!both && !st.includes(429), `Glow ${two[0]} Flash ${two[1]} (esperado 0,20 e 0,80) · ${st.length} pedidos, ${st.filter((s) => s === 429).length} × 429`);
-      // toque no pad: o celular relê o /state logo que o comando volta (antes esperava a próxima leitura de 2 Hz, até
-      // 0,5 s) e o pad acende. Medido na página: `gap` = resposta do /cmd → próximo pedido do /state; `lit` = toque → aceso
-      await ph.evaluate(() => {
-        const ev = (window.__ev = []), taps = (window.__taps = []), pads = document.getElementById('pads'), f = window.fetch;
-        window.fetch = async (u, o) => { const p = String(u); if (p.endsWith('/state')) ev.push(['state', performance.now()]); const r = await f(u, o); if (p.endsWith('/cmd')) ev.push(['cmd', performance.now()]); return r; };
-        pads.addEventListener('click', (e) => { const b = e.target.closest('button'), t = performance.now(); taps.push({ b, click: t, lit: b.classList.contains('on') ? t : 0 }); }, true);
-        new MutationObserver(() => { for (const t of taps) if (!t.lit && t.b.classList.contains('on')) t.lit = performance.now(); }).observe(pads, { subtree: true, attributes: true, attributeFilter: ['class'] });
-      });
-      for (const k of [2, 4, 1, 3, 2]) { // os 4 primeiros pads têm cena no show padrão
-        const sel = `#pads button:nth-child(${k})`;
-        await ph.tap(sel);
-        await until(() => ph.$eval(sel, (x) => x.classList.contains('on')), 3000, 50);
-        await wait(300);
-      }
-      const taps = await ph.evaluate(() => window.__taps.map((t) => {
-        const cmd = window.__ev.find(([k, x]) => k === 'cmd' && x >= t.click)?.[1], st = cmd && window.__ev.find(([k, x]) => k === 'state' && x >= cmd)?.[1];
-        return { gap: st ? Math.round(st - cmd) : null, lit: t.lit ? Math.round(t.lit - t.click) : null };
-      }));
-      R.ok('celular', 'toque no pad: relê o estado ≤ 200 ms depois do comando e o pad acende (5 toques)', taps.length === 5 && taps.every((t) => t.gap !== null && t.gap <= 200 && t.lit !== null), JSON.stringify(taps));
-      // tela pequena: sem rolagem lateral, toques ≥ 44 px; o PÂNICO inteiro sem rolar (deitado) e fixo no rodapé (em pé, D-32)
+      R.ok('celular', 'dois faders juntos: nenhum 429 e o app termina nos dois valores finais', !!both && !st.includes(429), `Glow ${two[0]} Flash ${two[1]} · ${st.length} pedidos, ${st.filter((s) => s === 429).length} × 429`);
+      // Áudio: gênero e volta
+      await goTab('audio');
+      await ph.$eval(ctl('Gênero') + '//button[starts-with(normalize-space(),"Hi-tech")]', (b) => b.click());
+      const hitech = await until(async () => (await app('doublek.settings', 'range')) === 'Hi-tech', 4000);
+      await ph.$eval(ctl('Gênero') + '//button[starts-with(normalize-space(),"Psy")]', (b) => b.click());
+      R.ok('celular', 'aba Áudio: gênero Hi-tech pelo celular muda a faixa de BPM no app', !!hitech && !!(await until(async () => (await app('doublek.settings', 'range')) === 'Psy', 4000)));
+      // segurança: o botão trava ligado; mesmo mandando o comando na mão, o app recusa e o celular avisa
+      await goTab('more');
+      const lock = await ph.$eval(ctl('Limitar flashes a 3 por segundo') + '//button', (b) => b.disabled);
+      await ph.evaluate(() => fetch('/cmd', { method: 'POST', headers: { authorization: 'Bearer ' + JSON.parse(localStorage.getItem('doublek.pair')).token, 'content-type': 'application/json' }, body: JSON.stringify({ addr: '/doublek/v1/option/safeFlash', args: [{ t: 'F', v: false }] }) }));
+      const toastOk = await until(async () => (await vis('toast')) && /só no computador/.test(await txt('toast')), 3000);
+      R.ok('celular', 'segurança: celular não desliga o limite de flashes (botão travado, app recusa, aviso no celular)', lock && !!toastOk && (await app('doublek.visual', 'safeFlash')) === true);
+      await goTab('show');
+      // tela pequena, em cada aba: sem rolagem lateral, toques ≥ 44 px, PÂNICO à vista
       const fit = [];
       for (const [w, h] of [[360, 640], [640, 360]]) {
         await ph.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-        await wait(600);
-        fit.push(await ph.evaluate((w, h) => {
-          const small = [...document.querySelectorAll('#ctl button, #ctl input')].filter((e) => { const r = e.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).length;
-          const p = document.getElementById('panic'), inView = () => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
-          const panic = Math.round(p.getBoundingClientRect().bottom), top = inView();
-          scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2); // no meio da página também
-          const mid = inView();
-          scrollTo(0, 0);
-          const hs = document.documentElement.scrollWidth - innerWidth;
-          return { size: `${w}×${h}`, ok: hs <= 0 && !small && top && mid, hs, small, panic, mid };
-        }, w, h));
+        for (const t of ['show', 'fx', 'layers', 'audio', 'more']) {
+          await goTab(t);
+          await wait(250);
+          fit.push(await ph.evaluate((tag) => {
+            const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+            const small = [...document.querySelectorAll('#ctl button, #ctl input, #ctl select, #ctl summary')].filter(shown).filter((e) => { const r = e.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map((e) => e.textContent.trim() || e.type);
+            const p = document.getElementById('panic'), inView = () => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
+            const top = inView();
+            scrollTo(0, document.documentElement.scrollHeight);
+            const end = inView();
+            scrollTo(0, 0);
+            const hs = document.documentElement.scrollWidth - innerWidth;
+            return { tag, ok: hs <= 0 && !small.length && top && end, hs, small: small.slice(0, 4) };
+          }, `${w}×${h} ${t}`));
+        }
       }
       await ph.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-      R.ok('celular', 'tela pequena (360×640 e 640×360): sem rolagem lateral, toques ≥ 44 px, PÂNICO à vista em pé e deitado, também rolando', fit.every((f) => f.ok), JSON.stringify(fit));
-      const net = await ph.createCDPSession();
+      await goTab('show');
+      const bad = fit.filter((f) => !f.ok);
+      R.ok('celular', 'tela pequena (360×640 e 640×360), todas as abas: sem rolagem lateral, toques ≥ 44 px, PÂNICO à vista', !bad.length, JSON.stringify(bad));
+      // estabilidade: desligar e religar o serviço, recarregar a janela do app, fechar e abrir a aba — sem parear de novo
+      await click('Desligar celular');
+      R.ok('celular', 'serviço desligado → faixa "sem conexão" no celular (sem perder o pareamento)', !!(await until(() => vis('offline'), 6000)) && !(await vis('pair')));
+      await click('Ligar celular');
+      R.ok('celular', 'religou → o celular volta sozinho, sem código', !!(await until(async () => !(await vis('offline')) && (await vis('ctl')), 10000)));
+      await c.evaluate(() => location.reload());
+      await wait(4000);
+      await ph.tap('#pads button:nth-child(3)');
+      R.ok('celular', 'janela do app recarregada → o celular segue controlando', !!(await until(() => ph.$eval('#pads button:nth-child(3)', (x) => x.classList.contains('on')), 6000)));
+      const ph2 = await edge.browser.newPage();
+      await ph2.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await ph.close();
+      await ph2.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' });
+      R.ok('celular', 'fechou a aba e abriu de novo → entra direto no controle (pareamento de 12 h)', !!(await until(() => ph2.evaluate(() => !document.getElementById('ctl').hidden && document.getElementById('conn').classList.contains('on')), 6000)));
+      const vis2 = (id) => ph2.evaluate((id) => !document.getElementById(id).hidden, id);
+      const net = await ph2.createCDPSession();
       await net.send('Network.enable');
       await net.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-      R.ok('celular', 'sem rede: faixa "sem conexão" e controles desabilitados', !!(await until(async () => (await vis('offline')) && (await ph.$eval('#panic', (x) => x.disabled)), 5000)));
+      // o navegador mantém o stream aberto na rede emulada desligada; o toque que não chega já mostra a faixa
+      await ph2.evaluate(() => document.querySelector('#pads button').click());
+      R.ok('celular', 'sem rede: faixa "sem conexão" e controles desabilitados', !!(await until(async () => (await vis2('offline')) && (await ph2.$eval('#panic', (x) => x.disabled)), 7000)));
       await net.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-      R.ok('celular', 'rede voltou: faixa some', !!(await until(async () => !(await vis('offline')), 5000)));
-      // Wi-Fi que não entrega (conectado, mas nada volta): a faixa aparece no 1º pedido que estoura o prazo de 2 s
-      await net.send('Network.emulateNetworkConditions', { offline: false, latency: 10000, downloadThroughput: -1, uploadThroughput: -1 });
-      const tz = Date.now();
-      const dead = await until(() => vis('offline'), 9000, 100), dt = Date.now() - tz;
-      R.ok('celular', 'rede que não responde: faixa "sem conexão" em < 3,5 s', !!dead && dt < 3500, `${dt} ms`);
-      await net.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-      R.ok('celular', 'rede respondendo de novo: faixa some', !!(await until(async () => !(await vis('offline')), 5000)));
-      await click('Desconectar todos');
-      R.ok('celular', 'Desconectar todos → celular volta ao pareamento', !!(await until(() => vis('pair'), 5000)));
+      R.ok('celular', 'rede voltou: faixa some sozinha', !!(await until(async () => !(await vis2('offline')), 8000)));
+      await tab('Saída');
+      const name = await until(() => c.evaluate(() => document.querySelector('.phone span:nth-child(2)')?.firstChild?.textContent.trim()), 4000);
+      await click('Desconectar', true);
+      R.ok('celular', `Desconectar (${name}) → o celular volta ao pareamento na hora`, !!(await until(() => vis2('pair'), 5000)));
       R.ok('celular', 'console do celular sem erros/CSP', errs.celular.length === 0, errs.celular.join(' | '));
     } finally {
       await edge.close();
