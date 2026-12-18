@@ -253,6 +253,6 @@ Quando o básico estiver confortável, o [Guia completo](TUTORIAL.md) mostra:
 - **Preview e TAKE**, **bancos** e **macros** para operar como VJ;
 - **Intelligent Show**: o app troca as cenas sozinho conforme a música;
 - **Roteiro**: efeitos marcados numa música específica, inclusive **direto do Rekordbox** (grade, cues, waveform e frases de lá; ao vivo, o roteiro segue o deck do Rekordbox);
-- **Controladora MIDI**, **MIDI Clock** do CDJ/Traktor, **celular** e **OSC**;
+- **Controladora MIDI**, **MIDI Clock** do CDJ/Traktor, **celular** (todos os efeitos na mão, pareado pelo QR code) e **OSC**;
 - **Gravar o telão** (inclusive em vertical, para stories) e **Spout** para o Resolume;
 - **Salvar show** para levar tudo a outro notebook.

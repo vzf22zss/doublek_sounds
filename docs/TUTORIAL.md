@@ -1099,26 +1099,46 @@ O mesmo servidor recebe o **leitor do Rekordbox** (rkbx_link: faixa e posição 
 
 ### Celular na mesma rede
 
-Dá para comandar o show pelo celular, sem instalar nada: na aba **Saída**, seção **Celular
-(rede)**, marque **Abrir para a rede local** (antes de ligar: com o servidor ligado a opção fica
-travada), clique em **Ligar celular** e depois em **Mostrar código**.
-No celular (no mesmo Wi-Fi), abra o endereço que aparece (`http://IP-do-notebook:8008`) e digite
-os 6 dígitos. O código vale 2 minutos e uma vez só; depois de 5 tentativas erradas o pareamento
-trava por 1 minuto.
+Dá para comandar **o show inteiro** pelo celular, sem instalar nada: na aba **Saída**, seção
+**Celular (rede)**, marque **Abrir para a rede local** (antes de ligar: com o servidor ligado a
+opção fica travada), clique em **Ligar celular** e depois em **Mostrar código**.
+No celular (no mesmo Wi-Fi), **aponte a câmera para o QR code** que aparece: ele abre a página e
+pareia sozinho. Sem câmera, abra o endereço mostrado (`http://IP-do-notebook:8008`) e digite os 6
+dígitos. O código vale 2 minutos e uma vez só; depois de 5 tentativas erradas o pareamento trava
+por 1 minuto.
 
-| ![Celular em pé](img/celular-retrato.png) | ![Celular deitado](img/celular-paisagem.png) |
-|---|---|
+**O celular fica pareado por 12 horas:** pode fechar a aba, travar a tela, desligar e religar o
+serviço ou reiniciar o app, que ele volta sozinho. No iPhone, **Compartilhar → Adicionar à Tela de
+Início** abre em tela cheia, com cara de app.
 
-A tela do celular mostra o BPM, o estado da música e o DROP, e tem: os bancos e os 8 pads com os
-nomes das cenas (o pad aceso é a cena no telão), **BLACKOUT** e **Só logo**, as 4 macros, **TAP**
-e ajuste de fase (◀ ▶), quatro sliders (pulso, glow, flash, rastro) e o **PÂNICO**, grande e
-separado. Se o celular perder o app (Wi-Fi caiu, app fechado), aparece uma faixa "sem conexão" e
-os botões ficam desligados até voltar; o show no notebook continua normal.
+| ![Celular em pé](img/celular-retrato.png) | ![Aba Efeitos no celular](img/celular-efeitos.png) | ![Celular deitado](img/celular-paisagem.png) |
+|---|---|---|
 
-**Desconectar todos** derruba os celulares na hora, e fechar o app também. Enquanto alguém
-comanda pelo celular, um aviso laranja aparece no rodapé. A rede local não é criptografada: use
-só em Wi-Fi seu. O Windows pode perguntar sobre o firewall na primeira vez. Detalhes de
-segurança em [docs/REMOTO.md](REMOTO.md).
+No topo ficam o BPM (com uma luz que pisca a cada tempo), o estado da batida, o DROP e uma bolinha
+verde quando o celular está recebendo do app. Embaixo, sempre à vista, o **PÂNICO** e cinco abas:
+
+- **Show:** bancos, **Preview**/**TAKE**/**Limpar**, os 8 pads com os nomes das cenas (segure um pad
+  para salvar o visual atual nele), **BLACKOUT**, **Só logo**, **Na pausa**, as macros, rajadas de 4
+  beats (strobe, flash, blackout, só logo), **TAP**, fase ◀ ▶ e BPM ½ / ×2.
+- **Efeitos:** todos os efeitos do app em seções que recolhem com um toque no título (Logo, Flash,
+  Strobe, Rastro, **Psy Engine** com um cartão por módulo, Fundo com as cores, Tela e Reação). Cada
+  efeito que reage ao som tem o chip da **fonte** (Auto, Kick, Sub…) e o chip **só no drop**.
+- **Camadas:** liga/desliga, opacidade e solo (S) de cada camada.
+- **Áudio:** ganho, corte de ruído, sensibilidade do kick, gênero (faixa de BPM), travar BPM e limiar
+  do grave.
+- **Mais:** projetar e fechar o telão, gravar, roteiro (GO, STOP, A/B, ±beat, ±compasso), automação,
+  vídeo de fundo, sincronia (o **Offset visual** dá para acertar andando pela pista, olhando o
+  telão) e segurança.
+
+Pelo celular, o **limite de flashes** e o **modo seguro** só podem ser **ligados**; desligar é no
+notebook. Se o app recusar um comando (ex.: TAKE sem nada preparado), o motivo aparece em laranja no
+celular. Se o celular perder o app (Wi-Fi caiu, app fechado), aparece uma faixa "sem conexão" e os
+botões ficam desligados até voltar sozinho; o show no notebook continua normal.
+
+Na aba Saída, a lista mostra cada celular pareado, até que horas vale e o botão **Desconectar**;
+**Desconectar todos** derruba todos na hora. Enquanto alguém comanda pelo celular, um aviso laranja
+aparece no rodapé. A rede local não é criptografada: use só em Wi-Fi seu. O Windows pode perguntar
+sobre o firewall na primeira vez. Detalhes em [docs/REMOTO.md](REMOTO.md).
 
 ## 18. Atalhos do teclado
 

@@ -73,9 +73,10 @@ sozinho, nunca com o telão aberto). Passo a passo: [Guia completo §2](docs/TUT
   show tem atalho de teclado e aprende no MIDI.
 - **MIDI Clock:** segue o andamento e o 1º tempo (Start e Song Position) do mixer, CDJ ou
   software; se o clock parar, volta a ouvir o som em 2 s ([docs/MIDI-CLOCK.md](docs/MIDI-CLOCK.md)).
-- **Celular na mesma rede:** pads, bancos, macros, BLACKOUT, TAP, sliders e PÂNICO pelo
-  navegador do celular, sem instalar nada; desligado por padrão e pareado por código
-  ([docs/REMOTO.md](docs/REMOTO.md)).
+- **Celular na mesma rede:** o show inteiro pelo navegador do celular, sem instalar nada — cenas,
+  bancos, preview/TAKE, todos os efeitos e o Psy Engine (com fonte e "só no drop"), camadas, áudio,
+  sincronia, roteiro, telão e gravação; estado ao vivo (sem atraso), pareado pelo QR code por 12 h e
+  desligado por padrão ([docs/REMOTO.md](docs/REMOTO.md)).
 - **OSC:** controle tudo pelo TouchOSC, Pd ou Max ([docs/OSC.md](docs/OSC.md)).
 - **Rekordbox:** crie o roteiro direto da coleção, com a grade, os cues, a waveform e as frases de lá, e siga o deck master ao vivo, inclusive **sem microfone**: o app analisa em silêncio o arquivo ou a waveform da faixa do master. O leitor do Rekordbox já vem no instalador (Rekordbox 6.8.8 e 7.2.2) ([docs/REKORDBOX.md](docs/REKORDBOX.md)).
 - **Spout:** manda o telão direto para o Resolume, TouchDesigner ou OBS, sem placa de captura.

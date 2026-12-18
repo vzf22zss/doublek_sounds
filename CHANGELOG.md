@@ -6,6 +6,26 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- **O celular vira um app completo** ([docs/REMOTO.md](docs/REMOTO.md)): abas **Show** (bancos, pads, preview/TAKE, BLACKOUT, só logo, Na pausa, macros, rajadas de 4 beats, TAP, ½, ×2, fase), **Efeitos** (todos os efeitos e o Psy Engine em cartões, com a fonte de cada um e "só no drop"), **Camadas** (liga, opacidade, solo), **Áudio** (sensibilidade, gênero, travar BPM, limiar do grave, ganho) e **Mais** (telão, gravação, roteiro, automação, vídeo de fundo, cores, sincronia, segurança). O PÂNICO fica sempre à vista.
+- **Parear pelo QR code:** a aba Saída → Celular mostra um QR ao lado do código; a câmera do celular abre o controle já pareado.
+- **Pareamento lembrado por 12 h:** reiniciar o app ou fechar a aba do celular não pede código de novo. A lista mostra cada celular, até quando vale e um **Desconectar** por celular.
+- **"Adicionar à tela inicial"** com ícone e nome do DoubleK.
+- OSC: `/option/{chave}`, `/layer/{id}/on|opacity`, `/fx/{tipo}`, `/output/open|close`, `/rec/start|stop`, `/save/{1–8}`, `/bank/next|prev`, `/tempo/half|double`, `/auto/{modo}`, `/video`, `/preview/mode|clear` e `offset` em `/parameter` ([docs/OSC.md](docs/OSC.md)).
+
+### Alterado
+
+- **Conexão do celular mais estável:** o app empurra o estado na hora em que muda (em vez de o celular perguntar duas vezes por segundo); um vigia mostra "sem conexão" em 3 s e reconecta sozinho, inclusive ao voltar para a tela. Um toque que não chega já avisa.
+- Limite de comandos do celular: 20 → 40 por segundo (sobra para arrastar faders); até 8 celulares.
+- Botões e campos do celular com pelo menos 44 px.
+
+### Segurança
+
+- Pelo celular e pelo OSC, **Limitar flashes** e o modo seguro dos efeitos só **ligam**; desligar só no computador.
+- Telão e gravação não podem ser abertos pelo roteiro nem pela automação.
+- O token do celular agora fica guardado (no app e no celular) e **vence em 12 h**; Desconectar continua derrubando na hora ([SECURITY.md](SECURITY.md)).
+
 ## [0.3.19] - 2026-12-17
 
 ### Alterado

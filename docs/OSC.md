@@ -51,6 +51,30 @@ Todos começam com `/doublek/v1/`. Cenas, bancos e pré-visualização contam **
 | `/doublek/v1/parameter/{chave}` | `f` (ou `i`) de **0 a 1** | `SET_PARAMETER` na faixa da chave |
 | `/doublek/v1/roteiro/go` · `/stop` · `/ab` | — | `ROTEIRO_GO` · `ROTEIRO_STOP` · `ROTEIRO_AB` |
 | `/doublek/v1/roteiro/nudge` | `i` = beats (−16 a 16, ≠ 0); `f` só se for inteiro | `ROTEIRO_NUDGE` |
+| `/doublek/v1/option/{chave}` | `T`/`F` (ou `i`, 0 = desliga) para liga/desliga; `s` para texto (cor `#rrggbb`, fonte, gênero); `i`/`f` para número | `SET_OPTION` (tabela abaixo) |
+| `/doublek/v1/layer/{id}/on` | nenhum = alterna; `T`/`F` ou `i` | `SET_PARAMETER layers.{id}.on` |
+| `/doublek/v1/layer/{id}/opacity` | `f` de 0 a 1 | `SET_PARAMETER layers.{id}.opacity` |
+| `/doublek/v1/tempo/half` · `/tempo/double` | — | `TEMPO_HALF` · `TEMPO_DOUBLE` |
+| `/doublek/v1/bank/next` · `/bank/prev` | — | `BANK_STEP` +1 / −1 |
+| `/doublek/v1/preview/mode` | nenhum = alterna; `T`/`F` ou `i` | `PREVIEW_MODE` |
+| `/doublek/v1/preview/clear` | — | `PREVIEW_CLEAR` |
+| `/doublek/v1/save/{1–8}` | — | `SCENE_SAVE` (salva o visual atual no pad do banco ativo) |
+| `/doublek/v1/auto/{MANUAL\|ASSIST\|AUTO}` | — | `AUTOMATION_MODE`; `/doublek/v1/auto` sem modo = o próximo |
+| `/doublek/v1/fx/{strobe\|flash\|blackout\|logoOnly}` | opcional `i`/`f` = beats (padrão 4, até 64); 2º opcional `i` = divisão 1, 2 ou 4 | `FX_BURST` (rajada no beat ao vivo) |
+| `/doublek/v1/video` · `/video/{id}` | — | `VIDEO_SET` (sem id = sem vídeo; id da biblioteca do app) |
+| `/doublek/v1/output/open` · `/output/close` | — | `OUTPUT_OPEN` · `OUTPUT_CLOSE` (abre/fecha o telão) |
+| `/doublek/v1/rec/start` · `/rec/stop` | — | `REC_START` · `REC_STOP` (grava a saída do telão) |
+
+### `/option`: o que não é fader
+
+Tabela `OPTIONS` em `src/lib/options.ts`. Valor de tipo errado ou fora da lista é recusado com o motivo.
+
+- **Liga/desliga** (`T`/`F`): `kaleidoMirror`, `bgGrad`, `rmWhite`, `rmBlack`, `predict`, `psyAuto`, `psySafe` (true = Psy Engine desligado), `react`, `safeFlash`, `fxSafe`, `drop.{efeito}` (chip "só no drop": `fxFlash`, `fxRings`, `fxBars`, `fxRadial`, `trail`, `strobe`, `chroma`, `fxShake`, `bgPulse`, `bgFlash`, `bgMedia`, `kaleido`, `tunnel`, `mandala`, `particles`, `organic`, `glitch`), `audio.lock`, `audio.needClick`.
+- **Escolha**: `strobeDiv` 1/2/4, `bgFit` `cover`/`contain`, `psyQuality` 0/1/2, `mod.{efeito}` (fonte: `auto`, `kick`, `sub`, `bass`, `mid`, `hats`, `beat`, `bar`, `lfo`), `audio.range` (`Psy`, `Dark/Forest`, `Hi-tech`, `Auto`), `layerSolo` (id de camada que está na lista, ou `""` para tirar o solo).
+- **Cor** (`s` `#rrggbb`): `color`, `bgc1`, `bgc2`.
+- **Número real** (`f`): `audio.sens` 0,5–3, `audio.gain` 0,25–40, `audio.gate` 0–0,2, `audio.dropThr` 0,1–0,8.
+- **Segurança:** pela rede (OSC e celular) `safeFlash` e `fxSafe` **só ligam**; `F` é recusado ("desligar a segurança só no computador").
+- Telão (`/output`) e gravação (`/rec`) valem pelo OSC e pelo celular; o roteiro e a automação não podem usá-los.
 
 Argumentos a mais são ignorados. Endereço desconhecido, índice fora da faixa ou tipo errado viram `{ error }` e nada chega ao visual.
 
@@ -59,9 +83,9 @@ Argumentos a mais são ignorados. Endereço desconhecido, índice fora da faixa 
 O valor 0–1 do fader é escalado para a faixa do slider correspondente e arredondado no passo dele (tabela `OSC_PARAMS` em `src/lib/osc.ts`):
 
 - os 22 ajustes do ponto "Knob" do roteiro (`KNOBS` em `src/lib/roteiro.ts`), por exemplo `size` 10–150, `trail` 0–1, `bgHue` −180–180;
-- os demais ajustes numéricos, com a faixa dos sliders: `rel` 0,03–0,5 · `wave` 0–1 · `pauseThr` 0–0,3 (a "Sensibilidade do silêncio" do **Na pausa**, aba Logo › Reação; é ajuste da operação, não entra nas cenas) · `rbWeight` 0–0,5 (o "Peso da waveform do Rekordbox", aba Logo › Reação; também fora das cenas) · `dropFade` 0,25–8 · `bgAngle` 0–360 · `bgBlur` 0–40 · `kaleido` 0–1 · `kaleidoN` 3–12 (inteiro) · `kaleidoSpin` −1–1 · `kaleidoZoom` 0,5–2 · `tunnel` 0–1 · `tunnelSpeed` 0–2 · `tunnelDensity` 0–1 · `mandala` 0–1 · `mandalaPetals` 4–16 (de 2 em 2) · `particles`, `particlesDensity`, `particlesTurb` 0–1 · `particlesDir` 0–360 · `organic` 0–1 · `organicScale` 0,3–3 · `glitch` 0–1.
+- os demais ajustes numéricos, com a faixa dos sliders: `offset` −150–50 (Offset visual, ms: atraso do projetor) · `rel` 0,03–0,5 · `wave` 0–1 · `pauseThr` 0–0,3 (a "Sensibilidade do silêncio" do **Na pausa**, aba Logo › Reação; é ajuste da operação, não entra nas cenas) · `rbWeight` 0–0,5 (o "Peso da waveform do Rekordbox", aba Logo › Reação; também fora das cenas) · `dropFade` 0,25–8 · `bgAngle` 0–360 · `bgBlur` 0–40 · `kaleido` 0–1 · `kaleidoN` 3–12 (inteiro) · `kaleidoSpin` −1–1 · `kaleidoZoom` 0,5–2 · `tunnel` 0–1 · `tunnelSpeed` 0–2 · `tunnelDensity` 0–1 · `mandala` 0–1 · `mandalaPetals` 4–16 (de 2 em 2) · `particles`, `particlesDensity`, `particlesTurb` 0–1 · `particlesDir` 0–360 · `organic` 0–1 · `organicScale` 0,3–3 · `glitch` 0–1.
 
-**Fora de propósito:** `strobeDiv` (só aceita 1, 2 ou 4) e os ajustes de operação (`renderScale`, `psyQuality`, `psyBudgetMs`, `offset`, `white`, `black`), que não devem mudar no meio do set por um fader de rede. O `npm run check` falha se um ajuste numérico novo do Visual não estiver nem na tabela nem nesta lista.
+**Fora de propósito:** `strobeDiv` e `psyQuality` (escolhas: vão por `/option`) e os ajustes de operação (`renderScale`, `psyBudgetMs`, `white`, `black`), que não devem mudar no meio do set por um fader de rede. O `npm run check` falha se um ajuste numérico novo do Visual não estiver nem na tabela nem nesta lista.
 
 ## Exemplos de pacote (hex)
 
@@ -94,5 +118,5 @@ bundle com o /tap acima (timetag 1 = "agora")
 
 ## Futuro
 
-- Status de volta para o cliente (`/doublek/v1/status`: BPM, cena, banco, blackout) — fora por enquanto (YAGNI).
+- Status de volta para o cliente OSC (`/doublek/v1/status`: BPM, cena, banco, blackout) — fora por enquanto (YAGNI). O celular já recebe o estado completo pelo stream de eventos ([docs/REMOTO.md](REMOTO.md)).
 - Teste com TouchOSC num celular/tablet pela rede local — **NÃO VERIFICADO** (o teste do DK-092 mandou pacotes UDP do próprio PC para o app real).

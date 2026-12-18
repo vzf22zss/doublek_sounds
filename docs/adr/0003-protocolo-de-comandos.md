@@ -21,3 +21,10 @@ Com OSC (DK-090), celular (DK-080), macros e automação (DK-030/040), ter 4 cam
 - Refatoração contida em `App.svelte` + um arquivo novo; roteiro e MIDI passam a chamar `dispatch`.
 - OSC e remoto nascem já no protocolo certo (um mapeamento de endereço → `ShowCommand`).
 - Testes de regra (precedência, cooldown, override) ficam em TS puro, no `npm run check`.
+
+## Adendo — app completo do celular
+
+- **`SET_OPTION {key, value}`** cobre o que não é fader (liga/desliga, escolhas, cores, fonte e "só no drop" de cada efeito, áudio): tabela de tipos em `src/lib/options.ts` (`optionError` valida, `applyOption` aplica). OSC e celular usam `/option/{key}`.
+- **`OUTPUT_OPEN/CLOSE`** (telão) e **`REC_START/STOP`** (gravação): só quem opera (tela, teclado, MIDI, celular, OSC); recusados do `roteiro` e da `automation` ("só quem opera abre o telão ou grava").
+- **Segurança pela rede só liga:** `remote` e `osc` não podem pôr `safeFlash` ou `fxSafe` em `false` ("desligar a segurança só no computador"). A regra mora no dispatcher, não na tela do celular, para valer também para o TouchOSC.
+- O histórico junta `SET_OPTION` numérico seguido da mesma chave, como já fazia com `SET_PARAMETER`.
