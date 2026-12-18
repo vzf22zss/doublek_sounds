@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.3.20] - 2026-12-18
+
 ### Adicionado
 
 - **O celular vira um app completo** ([docs/REMOTO.md](docs/REMOTO.md)): abas **Show** (bancos, pads, preview/TAKE, BLACKOUT, só logo, Na pausa, macros, rajadas de 4 beats, TAP, ½, ×2, fase), **Efeitos** (todos os efeitos e o Psy Engine em cartões, com a fonte de cada um e "só no drop"), **Camadas** (liga, opacidade, solo), **Áudio** (sensibilidade, gênero, travar BPM, limiar do grave, ganho) e **Mais** (telão, gravação, roteiro, automação, vídeo de fundo, cores, sincronia, segurança). O PÂNICO fica sempre à vista.
