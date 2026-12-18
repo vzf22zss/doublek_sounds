@@ -8,13 +8,13 @@
   import Performance from './Performance.svelte';
   import Timeline from './Timeline.svelte';
   import RoteiroPanel from './RoteiroPanel.svelte';
-  import { rt, toggleSound, attach as attachRoteiro, tick as roteiroTick, play as roteiroPlay, stop as roteiroStop, pause as roteiroPause, nudge as roteiroNudge, burst as roteiroBurst, ramp as roteiroRamp, cancelFx as roteiroCancelFx, rbAnlz, rbOsc } from './roteiro.svelte';
+  import { rt, toggleSound, attach as attachRoteiro, tick as roteiroTick, play as roteiroPlay, stop as roteiroStop, pause as roteiroPause, nudge as roteiroNudge, burst as roteiroBurst, ramp as roteiroRamp, cancelFx as roteiroCancelFx, rbAnlz, rbOsc, current as currentRoteiro } from './roteiro.svelte';
   import { rkbxState, type RkbxStatus } from '../lib/rekordbox';
   import { saveRoteiros } from '../lib/roteiro';
   import { midi, keyOf, bindArmed, clearArmed, keyLabel, learnable, type MidiMsg } from './midi.svelte';
   import { Renderer } from '../render/renderer';
   import { rbWave } from '../render/music';
-  import { PAUSES, VISUAL, loadVisual, saveVisual, type Pause } from '../lib/settings';
+  import { PAUSES, RANGES, VISUAL, loadVisual, saveVisual, type Pause } from '../lib/settings';
   import { SAFE_LOOK, strobeRate } from '../lib/safety';
   import { GATE_HIGH, noiseGate } from '../lib/preshow';
   import { createMusicState, type StateName } from '../lib/show-engine/state';
@@ -28,11 +28,14 @@
   import RecordPanel from './RecordPanel.svelte';
   import DiarioResumo from './DiarioResumo.svelte';
   import PreShow, { preshowLast } from './PreShow.svelte';
-  import { initRec, rec, recTelemetry } from './rec.svelte';
+  import { initRec, rec, recTelemetry, startRec, stopRec } from './rec.svelte';
   import { cropRect, type Size } from '../lib/recorder';
   import { busy as fxBusy, clear as clearFx, EMPTY as NO_FX, startBurst, startRamp, step as stepFx, type Running } from '../lib/roteiro-fx';
   import { createDispatcher, fromTarget, keyCommand, routePad, startMacro, type AutomationMode, type Handlers, type MacroId, type MacroRun, type ShowCommand, type Source } from '../lib/commands';
-  import { applyLayerParam } from '../render/layers';
+  import { applyLayerParam, LAYER_NAMES, sanitizeLayers, VIDEO_LAYER, type LayerId } from '../render/layers';
+  import { applyOption } from '../lib/options';
+  import { phoneVals, REMOTE_SCHEMA } from '../lib/remote-ui';
+  import { encode as encodeQr } from 'uqr';
   import { addVideo, assetSync, imageColors, listVideos, preloadVideo, probeVideo, removeVideo, setAsset, updateVideo, videoColors, type VideoInfo } from '../lib/assets';
   import { preloadChoice } from '../lib/videoloop';
   import { load as storeLoad, plain, save as storeSave, shaped } from '../lib/store';
@@ -40,17 +43,11 @@
   import { captureErrors, log, logEntries, NO_TELEMETRY, type Telemetry } from '../lib/telemetry';
   import { bugReport, diagJson, issueUrl } from '../lib/bugreport';
   import { checkFile, EXT, ext } from '../lib/limits';
-  import { OSC_PARAMS, oscToCommand, type OscArg } from '../lib/osc';
+  import { oscToCommand, type OscArg } from '../lib/osc';
   import type { AnalysisLogStatus, Frame, Msg, SpoutStatus } from '../lib/types';
   import { check, type Update } from '@tauri-apps/plugin-updater';
   import { relaunch } from '@tauri-apps/plugin-process';
 
-  const RANGES: Record<string, [number, number]> = {
-    Psy: [135, 150],
-    'Dark/Forest': [145, 185],
-    'Hi-tech': [175, 220],
-    Auto: [80, 220],
-  };
   const DEFAULTS = { device: '', channel: 0, gain: 1, gate: 0.003, sens: 1.4, range: 'Psy', lock: false, needClick: true, monitor: 1, dropThr: 0.35, oscOn: false, oscPort: 9000, oscLan: false, rkbx: false, remoteOn: false, remotePort: 8008, remoteLan: false, musicDir: '', spoutName: 'DoubleK Visuals', recSize: 'NATIVO' as Size };
   const TABS = ['Áudio', 'Logo', 'Fundo', 'Efeitos', 'Saída', 'Roteiro'] as const;
 
@@ -315,7 +312,12 @@
       liveFx = r.run;
       Object.assign(vs, r.set);
     },
-    VIDEO_SET: (c) => (vs.bgVideo = c.id),
+    VIDEO_SET: (c) => { if (c.id && !videoList.some((x) => x.id === c.id)) throw new Error(`vídeo ${c.id} não está na biblioteca`); vs.bgVideo = c.id; },
+    SET_OPTION: (c) => applyOption(vs, s as unknown as Record<string, unknown>, c.key, c.value),
+    OUTPUT_OPEN: () => void project(),
+    OUTPUT_CLOSE: () => void invoke('close_output'),
+    REC_START: () => void startRec(fps > 0, tel.p95, { w: (monitors[+s.monitor]?.width || 1920) * vs.renderScale, h: (monitors[+s.monitor]?.height || 1080) * vs.renderScale }, s.recSize),
+    REC_STOP: () => stopRec(),
     PARAM_RAMP: (c, src) => {
       if (src === 'roteiro') return roteiroRamp(c.key, c.to, c.beats);
       liveFx = startRamp(liveFx, vs as any, c.key, c.to, liveBeat(), c.beats);
@@ -536,19 +538,30 @@
   });
 
   // ---------- celular / remoto (DK-081): HTTP local no Rust, pareado por código; comandos no formato do OSC ----------
-  type RemoteStatus = { running: boolean; bind: string; clients: number; received: number; rejected: number };
-  const REMOTE_OFF: RemoteStatus = { running: false, bind: '', clients: 0, received: 0, rejected: 0 };
+  type RemoteClient = { name: string; exp: number; online: boolean };
+  type RemoteStatus = { running: boolean; bind: string; clients: number; list: RemoteClient[]; received: number; rejected: number };
+  const REMOTE_OFF: RemoteStatus = { running: false, bind: '', clients: 0, list: [], received: 0, rejected: 0 };
   let remote = $state<RemoteStatus>({ ...REMOTE_OFF });
   let remoteErr = $state('');
   let pairCode = $state<{ code: string; url: string; until: number } | null>(null);
+  const pairQr = $derived(pairCode ? encodeQr(`${pairCode.url}/#c=${pairCode.code}`, { border: 2 }).data : null);
   let remoteWarn = $state(false); // "alguém está controlando pelo celular", 3 s depois de cada comando
   let remoteWarnT = 0;
   const remoteRunning = $derived(remote.running);
+  // pareamentos guardados (12 h): religar o serviço ou reiniciar o app não desconecta o celular. O Rust confere tudo
+  // de novo no restore (token, nome, validade); fora do Show Pack e do relatório de bug.
+  const loadPaired = () => storeLoad('doublek.remote', (r) => (Array.isArray(r) ? r : []), () => [] as unknown[]);
+  let pairedJson = JSON.stringify(loadPaired());
   async function remoteRefresh() {
     try {
       const st = await invoke<RemoteStatus | null>('remote_status');
       if (!st) throw 'resposta vazia';
       remote = st;
+      if (st.running) {
+        const list = await invoke<unknown[] | null>('remote_clients');
+        const j = JSON.stringify(list ?? []);
+        if (list && j !== pairedJson) { pairedJson = j; storeSave('doublek.remote', list); }
+      }
     } catch (e) { remote = { ...REMOTE_OFF }; netErr(`Celular: status indisponível (${e})`); }
     commands.setNetwork('remote', remote.running);
   }
@@ -557,7 +570,7 @@
     pairCode = null;
     try {
       if (on && !(Number.isInteger(s.remotePort) && s.remotePort >= 1 && s.remotePort <= 65535)) throw 'Porta de 1 a 65535';
-      if (on) await invoke('remote_start', { bind: s.remoteLan ? '0.0.0.0' : '127.0.0.1', port: s.remotePort });
+      if (on) await invoke('remote_start', { bind: s.remoteLan ? '0.0.0.0' : '127.0.0.1', port: s.remotePort, clients: loadPaired() });
       else await invoke('remote_stop');
       s.remoteOn = on;
     } catch (e) { remoteErr = String(e); s.remoteOn = false; }
@@ -575,42 +588,59 @@
     status = 'Celular: todos desconectados.';
     log('info', status);
   }
-  /** Knobs do celular (DK-082): posição 0–1 na faixa do OSC, para o slider acompanhar o app. */
-  const PHONE_KNOBS = ['amount', 'glow', 'fxFlash', 'trail'] as const;
-  /** O que o celular vê em GET /state (cena e banco a partir de 1, como nos endereços). */
+  async function revokeOne(name: string) {
+    await invoke('remote_revoke', { name });
+    status = `Celular: ${name} desconectado.`;
+    log('info', status);
+  }
+  const hhmm = (unix: number) => new Date(unix * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  /** Último comando do celular recusado: o celular mostra o motivo (ex.: desligar a segurança só no computador). */
+  let phoneNotice = { t: 0, msg: '' };
+  const layerName = (id: string) => LAYER_NAMES[id as LayerId] ?? (id === VIDEO_LAYER ? 'Vídeo' : id.replace(/^fx:/, ''));
+  /** O que o celular vê (stream e GET /state); cena, banco e pads a partir de 1, como nos endereços. */
   function remoteState() {
-    const c = perf?.current(), p = perf as any;
+    const c = perf?.current(), r = currentRoteiro();
     return {
-      state: status, bpm: frame?.bpm ? +frame.bpm.toFixed(1) : null, music: tempoState, drop: !!frame?.low,
+      state: status, bpm: frame?.bpm ? +frame.bpm.toFixed(1) : null, beat: frame?.beat ?? 0, music: tempoState, drop: !!frame?.low,
       scene: c && c.scene >= 0 ? c.scene + 1 : null, bank: c ? c.bank + 1 : null, blackout: vs.blackout, logoOnly: vs.logoOnly, pause: vs.pause,
-      sceneNames: perf?.sceneNames() ?? null,
-      bankNames: typeof p?.bankNames === 'function' ? p.bankNames() : null, // onda-5: Performance.bankNames()
-      knobs: Object.fromEntries(PHONE_KNOBS.map((k) => { const [lo, hi] = OSC_PARAMS[k]; return [k, +((vs[k] - lo) / (hi - lo)).toFixed(3)]; })),
+      sceneNames: perf?.sceneNames() ?? null, bankNames: perf?.bankNames() ?? null,
+      previewMode, staged: staged?.name ?? null, macro: macroId, auto: automationMode,
+      roteiro: r ? { name: r.name, running: rt.running } : null,
+      output: fps > 0, rec: rec.s.phase,
+      video: vs.bgVideo, videos: videoList.map((x) => ({ id: x.id, name: x.name })),
+      layers: sanitizeLayers(vs.layers).map((l) => ({ id: l.id, name: layerName(l.id), on: l.enabled, op: +l.opacity.toFixed(2) })), solo: vs.layerSolo,
+      vals: phoneVals(vs, s), notice: phoneNotice,
     };
   }
+  let phoneJson = '';
+  const pushPhone = () => {
+    const st = remoteState(), j = JSON.stringify(st);
+    if (j !== phoneJson) { phoneJson = j; invoke('remote_set_state', { state: st }); }
+  };
   // ao abrir: adota o servidor que já está rodando; religa sozinho só no localhost (rede local exige o clique)
   remoteRefresh().then(() => { if (!remote.running && s.remoteOn) { if (s.remoteLan) s.remoteOn = false; else remoteToggle(true); } });
   $effect(() => {
     if (!remoteRunning) return;
+    // servidor (re)ligado ou janela recarregada: esquema e estado de novo; o estado só sai quando muda (≤ 10×/s)
+    invoke('remote_set_schema', { schema: REMOTE_SCHEMA });
+    phoneJson = '';
     const tick = () => {
       remoteRefresh();
-      invoke('remote_set_state', { state: remoteState() });
       if (pairCode && Date.now() > pairCode.until) pairCode = null;
     };
-    untrack(tick); // o 1º tick lê frame/vs/cenas: sem untrack o efeito dependia deles e reiniciava a cada quadro de áudio
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    untrack(() => { tick(); pushPhone(); }); // lê frame/vs/cenas: sem untrack o efeito dependia deles e reiniciava a cada quadro
+    const ids = [setInterval(tick, 1000), setInterval(pushPhone, 100)];
+    return () => ids.forEach(clearInterval);
   });
   onEvent<{ addr: string; args: OscArg[]; client: string }>('remote', (e) => {
     remoteWarn = true;
     clearTimeout(remoteWarnT);
     remoteWarnT = setTimeout(() => (remoteWarn = false), 3000) as unknown as number;
     const r = oscToCommand(e.payload.addr, e.payload.args);
-    if ('cmd' in r) {
-      dispatch(r.cmd, 'remote');
-      // o /state já sai com o efeito do comando: sem isso o celular lê o valor velho por até 1 s (toggle "piscava")
-      invoke('remote_set_state', { state: remoteState() });
-    } else netErr(`Celular (${e.payload.client}): ${r.error}`);
+    const res = 'cmd' in r ? dispatch(r.cmd, 'remote') : null;
+    if (!res) netErr(`Celular (${e.payload.client}): ${(r as { error: string }).error}`);
+    if (!res?.ok) phoneNotice = { t: Date.now(), msg: res ? (res as { reason: string }).reason : (r as { error: string }).error };
+    pushPhone(); // o estado já sai com o efeito do comando (o celular não espera o próximo tique)
   });
   onEvent<string>('remote-paired', (e) => {
     pairCode = null; // o código é de uso único
@@ -1218,9 +1248,26 @@
             <button onclick={revokeAll} disabled={!remote.clients}>Desconectar todos</button>
           </div>
           {#if pairCode}
-            <div class="pair">{pairCode.code}</div>
-            <p class="keys">No celular, abra <b>{pairCode.url}</b> e digite o código. Vale por 2 min e para um celular só.</p>
+            <div class="pairBox">
+              {#if pairQr}
+                <svg class="qr" viewBox="0 0 {pairQr.length} {pairQr.length}" shape-rendering="crispEdges" role="img" aria-label="QR code para parear o celular">
+                  <rect width={pairQr.length} height={pairQr.length} fill="#fff" />
+                  {#each pairQr as row, y}{#each row as on, x}{#if on}<rect {x} {y} width="1" height="1" fill="#000" />{/if}{/each}{/each}
+                </svg>
+              {/if}
+              <div>
+                <div class="pair">{pairCode.code}</div>
+                <p class="keys">Aponte a câmera do celular para o QR (pareia sozinho) ou abra <b>{pairCode.url}</b> e digite o código. Vale por 2 min e para um celular só; o pareamento dura 12 h.</p>
+              </div>
+            </div>
           {/if}
+          {#each remote.list as c (c.name)}
+            <div class="phone">
+              <span class="dot" class:on={c.online} title={c.online ? 'conectado agora' : 'sem falar com o app agora'}></span>
+              <span>{c.name} <small>até {hhmm(c.exp)}</small></span>
+              <button onclick={() => revokeOne(c.name)}>Desconectar</button>
+            </div>
+          {/each}
           <p class="keys">{remote.clients} {remote.clients === 1 ? 'cliente pareado' : 'clientes pareados'} · comandos {remote.received} · recusados {remote.rejected}</p>
           </div>
         {/if}
@@ -1353,6 +1400,12 @@
   .vid .x { padding: 5px 9px; }
   .keys { color: var(--muted); font-size: 11px; margin-top: 12px; }
   .status { grid-column: 1 / -1; color: var(--muted); font-size: 12px; padding: 0 4px; display: flex; align-items: center; gap: 12px; }
+  .pairBox { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+  .qr { width: 132px; height: 132px; flex: none; border-radius: 6px; }
+  .phone { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; }
+  .phone small { color: var(--muted); }
+  .phone .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .phone .dot.on { background: #39d98a; }
   .remoteWarn { color: #ffb84d; font-weight: 700; white-space: nowrap; }
   .pair { font-size: 34px; font-weight: 800; letter-spacing: .25em; text-align: center; margin-top: 10px; font-variant-numeric: tabular-nums; }
   .upd { margin-left: auto; padding: 2px 10px; font-size: 11px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #fff); }

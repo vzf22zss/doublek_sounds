@@ -28,6 +28,7 @@ export const SCHEMA = {
   'doublek.automation': 1, // DK-035: mapa de automação (show-engine/config.ts)
   'doublek.presets': 1, // DK-132: presets importados (lib/presets.ts)
   'doublek.fx': 1, // DK-122: efeitos da comunidade instalados (código no IndexedDB, chave fx:<id>)
+  'doublek.remote': 1, // celulares pareados (12 h): token, nome, validade; o Rust confere de novo ao religar
 } as const;
 export type Key = keyof typeof SCHEMA;
 
@@ -46,6 +47,7 @@ const MIGRATIONS: Record<Key, Migration[]> = {
   'doublek.automation': [(d) => d], // nasceu na v1
   'doublek.presets': [(d) => d], // nasceu na v1
   'doublek.fx': [(d) => d], // nasceu na v1
+  'doublek.remote': [(d) => d], // nasceu na v1
 };
 
 export type Envelope = { v: number; data: unknown };
