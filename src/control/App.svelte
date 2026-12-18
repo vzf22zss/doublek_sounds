@@ -454,7 +454,7 @@
     if (c) dispatch(routePad(c, previewMode), 'midi');
   }
 
-  invoke<string[]>('midi_devices').then((d) => (midi.devices = d));
+  invoke<string[]>('midi_devices').then((d) => { midi.devices = d; });
   onEvent<string[]>('midi-devices', (e) => {
     midi.devices = e.payload;
     status = e.payload.length ? 'MIDI: ' + e.payload.join(' · ') : 'Nenhum controlador MIDI conectado.';
