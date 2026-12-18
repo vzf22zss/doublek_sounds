@@ -166,6 +166,7 @@ function flash(el, ok) {
 async function send(addr, args, el) {
   const r = await api('POST', '/cmd', { addr, args: args || [] });
   if (r.status === 401) { lost(r.j.error); return false; }
+  if (!r.status && es) { disconnect(); offline(true); retry(); } // não chegou: rede caiu; não espera o vigia
   flash(el, r.status === 200);
   $('msg').textContent = r.status === 200 ? '' : r.status === 429 ? 'Devagar: comandos demais por segundo.' : r.status ? r.j.error || 'Erro ' + r.status : 'Não chegou no app (sem conexão).';
   return r.status === 200;
@@ -252,7 +253,8 @@ function control(c) {
     r.setAttribute('aria-label', c.label);
     row.append(top, r);
     fader(r, c.key, (v) => (c.k === 'p' ? [P + 'parameter/' + c.key, { t: 'f', v: +((v - c.lo) / (c.hi - c.lo)).toFixed(4) }] : [P + 'option/' + c.key, { t: 'f', v }]));
-    r.addEventListener('input', () => (out.textContent = fmt(c, +r.value)));
+    // otimista: o ajuste que depende deste efeito (Fatias do Caleidoscópio…) aparece/some na hora
+    r.addEventListener('input', () => { out.textContent = fmt(c, +r.value); vals[c.key] = +r.value; refresh(); });
     set = (v) => { if (typeof v === 'number' && !held(c.key)) { r.value = v; out.textContent = fmt(c, v); } };
     if (c.mod || c.drop) {
       const chips = el('div', 'chips');
