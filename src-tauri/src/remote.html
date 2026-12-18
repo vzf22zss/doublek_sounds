@@ -4,15 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DoubleK">
 <title>DoubleK remoto</title>
-<link rel="stylesheet" href="/app.css">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
 </head>
 <body>
 <section id="pair">
   <b class="brand">DOUBLEK</b>
-  <p>Digite o código que aparece no app<br><small>aba Saída → Celular (rede) → Mostrar código</small></p>
+  <p>Aponte a câmera para o QR code do app ou digite o código<br><small>aba Saída → Celular (rede) → Mostrar código</small></p>
   <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Código de 6 dígitos" placeholder="000000">
   <button id="pairBtn" class="primary">Parear</button>
   <p id="pairErr" class="err" role="alert"></p>
@@ -20,48 +27,111 @@
 
 <section id="ctl" hidden>
   <div id="offline" class="banner" hidden>Sem conexão com o app — tentando de novo…</div>
+  <div id="toast" class="toast" role="alert" hidden></div>
   <header class="top">
+    <span id="led" class="led" aria-hidden="true"></span>
     <b id="bpm">---.-</b><small>BPM</small>
     <span id="music" class="muted"></span>
     <span id="drop" class="pill">DROP</span>
+    <span id="conn" class="conn" title="Conexão com o app"></span>
   </header>
   <p id="status" class="muted line"></p>
-  <div class="cols">
-    <div class="col">
-      <div id="banks" class="row"></div>
+
+  <main>
+    <div class="tab" id="t-show">
+      <div id="banks" class="row scroll"></div>
+      <div class="row">
+        <button id="pvmode" data-addr="/doublek/v1/preview/mode" aria-label="Modo preview: o pad prepara em vez de chamar">Preview</button>
+        <button id="take" data-addr="/doublek/v1/take" class="go">TAKE</button>
+        <button data-addr="/doublek/v1/preview/clear">Limpar</button>
+      </div>
+      <p id="staged" class="muted line"></p>
       <div id="pads" class="grid"></div>
-    </div>
-    <div class="col">
+      <p class="hint">Segure um pad para salvar o visual atual nele.</p>
       <div class="row">
         <button id="blackout" class="tog">BLACKOUT</button>
         <button id="logo" class="tog">Só logo</button>
       </div>
+      <h3>Na pausa</h3>
       <div id="pause" class="row" role="group" aria-label="Na pausa (sem kick e som baixo)">
-        <button data-addr="/doublek/v1/pause/stop" data-pause="stop">Pausa: parar</button>
+        <button data-addr="/doublek/v1/pause/stop" data-pause="stop">parar</button>
         <button data-addr="/doublek/v1/pause/breathe" data-pause="breathe">respirar</button>
         <button data-addr="/doublek/v1/pause/beat" data-pause="beat">beat</button>
       </div>
-      <div class="row">
-        <button data-addr="/doublek/v1/macro/BUILD_UP">Build-up</button>
-        <button data-addr="/doublek/v1/macro/DROP">Drop</button>
-        <button data-addr="/doublek/v1/macro/CHAOS">Caos</button>
+      <h3>Macros</h3>
+      <div id="macros" class="row">
+        <button data-addr="/doublek/v1/macro/BUILD_UP" data-macro="BUILD_UP">Build-up</button>
+        <button data-addr="/doublek/v1/macro/DROP" data-macro="DROP">Drop</button>
+        <button data-addr="/doublek/v1/macro/CHAOS" data-macro="CHAOS">Caos</button>
         <button data-addr="/doublek/v1/macro/RESET">Reset</button>
       </div>
+      <h3>Rajada de 4 beats</h3>
+      <div class="row">
+        <button data-addr="/doublek/v1/fx/strobe" data-arg="4">Strobe</button>
+        <button data-addr="/doublek/v1/fx/flash" data-arg="4">Flash</button>
+        <button data-addr="/doublek/v1/fx/blackout" data-arg="4">Blackout</button>
+        <button data-addr="/doublek/v1/fx/logoOnly" data-arg="4">Só logo</button>
+      </div>
+      <h3>Tempo</h3>
       <div class="row">
         <button data-addr="/doublek/v1/nudge" data-arg="-5" aria-label="Adiantar a fase 5 ms">◀ fase</button>
         <button data-addr="/doublek/v1/tap" class="tap">TAP</button>
         <button data-addr="/doublek/v1/nudge" data-arg="5" aria-label="Atrasar a fase 5 ms">fase ▶</button>
       </div>
-      <div class="knobs">
-        <label>Pulso <input type="range" min="0" max="1" step="0.01" data-knob="amount"></label>
-        <label>Glow <input type="range" min="0" max="1" step="0.01" data-knob="glow"></label>
-        <label>Flash <input type="range" min="0" max="1" step="0.01" data-knob="fxFlash"></label>
-        <label>Rastro <input type="range" min="0" max="1" step="0.01" data-knob="trail"></label>
+      <div class="row">
+        <button data-addr="/doublek/v1/tempo/half">BPM ½</button>
+        <button data-addr="/doublek/v1/tempo/double">BPM ×2</button>
       </div>
     </div>
+
+    <div class="tab" id="t-fx" hidden></div>
+    <div class="tab" id="t-layers" hidden><div id="layers"></div><p class="hint">S = solo: só aquela camada desenha.</p></div>
+    <div class="tab" id="t-audio" hidden></div>
+    <div class="tab" id="t-more" hidden>
+      <h3>Telão</h3>
+      <div class="row">
+        <button id="outOpen" data-addr="/doublek/v1/output/open">Projetar</button>
+        <button data-addr="/doublek/v1/output/close">Fechar telão</button>
+      </div>
+      <div class="row"><button id="rec" class="tog">Gravar</button></div>
+      <h3>Roteiro <small id="rtName" class="muted"></small></h3>
+      <div class="row">
+        <button id="rtGo" data-addr="/doublek/v1/roteiro/go" class="go">GO</button>
+        <button data-addr="/doublek/v1/roteiro/stop">STOP</button>
+        <button data-addr="/doublek/v1/roteiro/ab">A/B</button>
+      </div>
+      <div class="row">
+        <button data-addr="/doublek/v1/roteiro/nudge" data-arg="-4">−comp</button>
+        <button data-addr="/doublek/v1/roteiro/nudge" data-arg="-1">−beat</button>
+        <button data-addr="/doublek/v1/roteiro/nudge" data-arg="1">+beat</button>
+        <button data-addr="/doublek/v1/roteiro/nudge" data-arg="4">+comp</button>
+      </div>
+      <h3>Automação</h3>
+      <div id="auto" class="row">
+        <button data-addr="/doublek/v1/auto/MANUAL" data-auto="MANUAL">Manual</button>
+        <button data-addr="/doublek/v1/auto/ASSIST" data-auto="ASSIST">Assistido</button>
+        <button data-addr="/doublek/v1/auto/AUTO" data-auto="AUTO">Automático</button>
+      </div>
+      <h3>Vídeo de fundo</h3>
+      <div id="videos" class="list"></div>
+      <div id="t-more-x"></div>
+      <h3>Este celular</h3>
+      <p id="until" class="muted"></p>
+      <button id="forget" class="wide">Esquecer este celular</button>
+    </div>
+  </main>
+
+  <div class="dock">
+    <p id="msg" class="line" role="status"></p>
+    <button id="panic" class="panic" data-addr="/doublek/v1/panic">PÂNICO</button>
+    <nav class="tabs" aria-label="Abas">
+      <button data-go="show" class="on">Show</button>
+      <button data-go="fx">Efeitos</button>
+      <button data-go="layers">Camadas</button>
+      <button data-go="audio">Áudio</button>
+      <button data-go="more">Mais</button>
+    </nav>
   </div>
-  <button id="panic" class="panic" data-addr="/doublek/v1/panic">PÂNICO</button>
-  <p id="msg" class="muted line" role="status"></p>
 </section>
 </body>
 </html>

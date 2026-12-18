@@ -3,7 +3,7 @@
 // rótulos iguais aos da tela do PC. Os valores chegam no estado em `vals` (chave → valor), ver `phoneVals`.
 import { OSC_PARAMS } from './osc.ts';
 import { AUDIO_NUM } from './options.ts';
-import { RANGES, type Visual } from './settings.ts';
+import { RANGES, SOURCES, type Visual } from './settings.ts';
 
 /** p = fader do visual (/parameter, 0–1) · n = fader de opção (/option, valor real) · o = liga/desliga (/option)
  *  · sel = escolha (/option) · color = cor (/option). `mod`/`drop` = chips da fonte e do "só no drop";
@@ -15,7 +15,7 @@ export type Ctl = {
   mod?: 1; drop?: string; parent?: string; opts?: [string | number, string][]; inv?: 1; only?: 1; card?: 1;
 };
 export type Section = { title: string; items: Ctl[] };
-export type Schema = { v: 1; fx: Section[]; audio: Section[]; more: Section[] };
+export type Schema = { v: 1; src: [string, string][]; fx: Section[]; audio: Section[]; more: Section[] };
 
 const p = (key: string, label: string, x: Partial<Ctl> = {}): Ctl => {
   const [lo, hi, step] = OSC_PARAMS[key];
@@ -32,6 +32,7 @@ const psy = (key: string, label: string, subs: Ctl[]): Ctl[] =>
 
 export const REMOTE_SCHEMA: Schema = {
   v: 1,
+  src: Object.entries(SOURCES), // fontes do chip de cada efeito (Auto, Kick, Sub…)
   fx: [
     { title: 'Logo', items: [
       p('size', 'Tamanho', { d: 0, u: '%' }), p('amount', 'Pulso', { mod: 1 }), p('glow', 'Brilho (glow)', { mod: 1 }),
