@@ -5,6 +5,7 @@ import { VISUAL } from './settings.ts';
 import { SAFE_FLASH_MAX, SAFE_STROBE_MAX } from './safety.ts';
 import { createDispatcher, fromTarget, keyCommand, LEGACY_ACTIONS, MACROS, routePad, startMacro, validate, type Handlers, type ShowCommand, type Source } from './commands.ts';
 import { LAYER_IDS } from '../render/layers.ts';
+import { applyOption, OPTIONS } from './options.ts';
 
 let t = 1000;
 const log: string[] = [];
@@ -346,6 +347,52 @@ const reason = (r: { ok: boolean; reason?: string }) => (r.ok ? '' : (r as any).
     assert.ok(keys.includes(t as any), `${t} tem tecla`);
     assert.ok(midi.includes(t as any), `${t} tem id MIDI`);
   }
+}
+
+
+// --- celular completo: SET_OPTION, segurança só liga pela rede, telão/gravação só de quem opera ---
+{
+  const d = fresh();
+  for (const c of [
+    { type: 'SET_OPTION', key: 'safeFlash', value: false }, { type: 'SET_OPTION', key: 'mod.glow', value: 'hats' }, { type: 'SET_OPTION', key: 'audio.lock', value: true },
+    { type: 'SET_OPTION', key: 'bgc2', value: '#00FF00' }, { type: 'SET_OPTION', key: 'audio.gate', value: 0 }, { type: 'OUTPUT_OPEN' }, { type: 'REC_STOP' },
+  ] as ShowCommand[]) assert.equal(validate(c), null, JSON.stringify(c));
+  for (const [c, re] of [
+    [{ type: 'SET_OPTION', key: 'blackout', value: true }, /desconhecida/], [{ type: 'SET_OPTION', key: 'toString', value: true }, /desconhecida/],
+    [{ type: 'SET_OPTION', key: 'bgGrad', value: 1 }, /true\/false/], [{ type: 'SET_OPTION', key: 'strobeDiv', value: 3 }, /1, 2, 4/],
+    [{ type: 'SET_OPTION', key: 'color', value: '#fff' }, /#rrggbb/], [{ type: 'SET_OPTION', key: 'audio.sens', value: 9 }, /0.5 a 3/],
+    [{ type: 'SET_OPTION', key: 'layerSolo', value: '<b>' }, /camada/], [{ type: 'SET_OPTION', key: 'mod.glow', value: 'toString' }, /use/],
+  ] as [unknown, RegExp][]) assert.match(validate(c)!, re, JSON.stringify(c));
+  d.setNetwork('remote', true);
+  d.setNetwork('osc', true);
+  for (const src of ['remote', 'osc'] as Source[]) {
+    for (const key of ['safeFlash', 'fxSafe']) {
+      assert.match(reason(d.dispatch({ type: 'SET_OPTION', key, value: false }, src)), /só no computador/, `${src} não desliga ${key}`);
+      assert.ok(d.dispatch({ type: 'SET_OPTION', key, value: true }, src).ok, `${src} liga ${key}`);
+    }
+  }
+  assert.ok(d.dispatch({ type: 'SET_OPTION', key: 'safeFlash', value: false }, 'ui').ok, 'no computador desliga');
+  for (const t of ['OUTPUT_OPEN', 'OUTPUT_CLOSE', 'REC_START', 'REC_STOP'] as const) {
+    for (const src of ['roteiro', 'automation'] as Source[]) assert.match(reason(d.dispatch({ type: t }, src)), /só quem opera/, `${t} de ${src}`);
+    assert.ok(d.dispatch({ type: t }, 'remote').ok, `${t} do celular`);
+  }
+  // fader de áudio do celular arrastando vira uma linha só no histórico
+  const n = d.history().length;
+  for (const v of [1, 1.5, 2]) d.dispatch({ type: 'SET_OPTION', key: 'audio.sens', value: v }, 'remote');
+  assert.equal(d.history().length, n + 1);
+}
+
+// --- options: aplica no lugar certo; solo de camada que não existe é recusado ---
+{
+  const vs = structuredClone(VISUAL), audio: Record<string, unknown> = { sens: 1.4 };
+  applyOption(vs, audio, 'audio.sens', 2);
+  applyOption(vs, audio, 'mod.kaleido', 'bass');
+  applyOption(vs, audio, 'drop.strobe', true);
+  applyOption(vs, audio, 'bgGrad', true);
+  applyOption(vs, audio, 'layerSolo', 'tunnel');
+  assert.deepEqual([audio.sens, vs.mod.kaleido, vs.drop.strobe, vs.bgGrad, vs.layerSolo], [2, 'bass', true, true, 'tunnel']);
+  assert.throws(() => applyOption(vs, audio, 'layerSolo', 'fx:naoInstalado'), /não está na lista/);
+  for (const k of Object.keys(OPTIONS)) assert.ok(k.startsWith('audio.') || k.split('.')[0] in VISUAL, `${k} existe no visual`);
 }
 
 console.log('commands: ok');

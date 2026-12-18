@@ -6,6 +6,7 @@ import { MAX_BANKS } from './banks.ts';
 import { SAFE_FLASH_MAX, SAFE_STROBE_MAX } from './safety.ts';
 import { FX_KINDS, type FxKind } from './roteiro-fx.ts';
 import { LAYER_IDS, LAYER_ON, LAYER_PARAM } from '../render/layers.ts';
+import { optionError, SAFETY, type OptValue } from './options.ts';
 
 export const MACROS = ['BUILD_UP', 'DROP', 'CHAOS', 'RESET'] as const;
 export type MacroId = (typeof MACROS)[number];
@@ -39,7 +40,14 @@ export type ShowCommand =
   // DK-143: o que o roteiro faz além de cena. O roteiro desfaz o efeito e avança a rampa; o dispatcher valida e registra.
   | { type: 'FX_BURST'; fx: FxKind; beats: number; div?: number } // strobe/flash/blackout/só logo por N beats
   | { type: 'VIDEO_SET'; id: string }                             // '' = sem vídeo
-  | { type: 'PARAM_RAMP'; key: string; to: number; beats: number }; // 0 beats = salto
+  | { type: 'PARAM_RAMP'; key: string; to: number; beats: number } // 0 beats = salto
+  // celular/OSC: o que não é fader (liga/desliga, escolha, cor, fonte, chip drop, áudio) — tabela em options.ts
+  | { type: 'SET_OPTION'; key: string; value: OptValue }
+  // telão e gravação (operador: tela, celular, OSC; nunca roteiro nem automação)
+  | { type: 'OUTPUT_OPEN' }
+  | { type: 'OUTPUT_CLOSE' }
+  | { type: 'REC_START' }
+  | { type: 'REC_STOP' };
 export type CommandType = ShowCommand['type'];
 export type Source = 'keyboard' | 'midi' | 'ui' | 'roteiro' | 'automation' | 'osc' | 'remote';
 
@@ -56,6 +64,8 @@ export const SCENE_LIKE: ReadonlySet<CommandType> = new Set(['SCENE_RECALL', 'SC
 
 /** Comandos que passam na frente de tudo: sem fila, sem cooldown de override. */
 export const PRIORITY: ReadonlySet<CommandType> = new Set(['BLACKOUT', 'PANIC']);
+/** Só quem opera abre/fecha o telão e grava: roteiro e automação não. */
+const OPERATOR_ONLY: ReadonlySet<CommandType> = new Set(['OUTPUT_OPEN', 'OUTPUT_CLOSE', 'REC_START', 'REC_STOP']);
 const MANUAL: ReadonlySet<Source> = new Set(['keyboard', 'midi', 'ui']);
 /** Fontes de rede: recusadas enquanto o servidor delas não estiver ligado (`setNetwork`, DK-092). */
 const NETWORK_OFF: Partial<Record<Source, string>> = {
@@ -77,7 +87,9 @@ export function validate(c: unknown): string | null {
   const x = c as any;
   switch (x.type as CommandType) {
     case 'TAP': case 'TEMPO_HALF': case 'TEMPO_DOUBLE': case 'PANIC': case 'ROTEIRO_GO': case 'ROTEIRO_STOP': case 'ROTEIRO_AB': case 'PREVIEW_CLEAR':
+    case 'OUTPUT_OPEN': case 'OUTPUT_CLOSE': case 'REC_START': case 'REC_STOP':
       return null;
+    case 'SET_OPTION': { const e = optionError(x.key, x.value); return e && `SET_OPTION: ${e}`; }
     case 'SCENE_PREVIEW':
       if (!int(x.index, 0, 7)) return 'SCENE_PREVIEW: índice de 0 a 7';
       return x.bank === undefined || int(x.bank, 0, MAX_BANKS - 1) ? null : `SCENE_PREVIEW: banco de 0 a ${MAX_BANKS - 1}`;
@@ -128,7 +140,8 @@ export function createDispatcher(handlers: Handlers, opts: DispatchOpts = {}) {
     const e: HistoryEntry = { t: now(), source, cmd, ok: r.ok, ...(r.ok ? {} : { reason: r.reason }) };
     // knob MIDI manda dezenas de SET_PARAMETER por segundo: o mesmo ajuste, seguido, vira uma linha só
     const last = history[history.length - 1];
-    if (last && r.ok && last.ok && cmd.type === 'SET_PARAMETER' && last.cmd.type === 'SET_PARAMETER' && last.cmd.key === cmd.key && last.source === source) history[history.length - 1] = e;
+    const knob = (c: ShowCommand) => c.type === 'SET_PARAMETER' || (c.type === 'SET_OPTION' && typeof c.value === 'number');
+    if (last && r.ok && last.ok && knob(cmd) && last.cmd.type === cmd.type && (last.cmd as { key: string }).key === (cmd as { key: string }).key && last.source === source) history[history.length - 1] = e;
     else history.push(e);
     if (history.length > max) history.splice(0, history.length - max);
     return r;
@@ -146,6 +159,10 @@ export function createDispatcher(handlers: Handlers, opts: DispatchOpts = {}) {
     if (bad) return record(source, cmd, { ok: false, reason: bad });
     const off = NETWORK_OFF[source];
     if (off && !network.has(source)) return record(source, cmd, { ok: false, reason: off });
+    if (off && cmd.type === 'SET_OPTION' && SAFETY.includes(cmd.key) && cmd.value === false)
+      return record(source, cmd, { ok: false, reason: `${cmd.key}: desligar a segurança só no computador` });
+    if (OPERATOR_ONLY.has(cmd.type) && (source === 'roteiro' || source === 'automation'))
+      return record(source, cmd, { ok: false, reason: `${cmd.type}: só quem opera abre o telão ou grava` });
     const prio = PRIORITY.has(cmd.type);
     if (source === 'automation' && SCENE_LIKE.has(cmd.type) && opts.roteiroRunning?.())
       return record(source, cmd, { ok: false, reason: `${cmd.type}: roteiro em andamento (a automação só mexe em ajustes)` });

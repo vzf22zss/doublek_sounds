@@ -1,7 +1,9 @@
 // OSC → comando (DK-091): o servidor Rust (src-tauri/src/osc.rs) entrega `{ addr, args }`; aqui o endereço versionado
 // `/doublek/v1/...` vira um `ShowCommand` para o dispatcher único. Só regras, sem Svelte nem Tauri. Faixas de valor
 // (fade, nudge) quem confere é o `validate` do dispatcher; aqui, endereço, índice e tipo de argumento.
-import type { MacroId, ShowCommand } from './commands.ts';
+import { AUTOMATION_MODES, type AutomationMode, type MacroId, type ShowCommand } from './commands.ts';
+import { OPTIONS } from './options.ts';
+import { FX_KINDS, type FxKind } from './roteiro-fx.ts';
 import { KNOBS } from './roteiro.ts';
 import { MAX_BANKS } from './banks.ts';
 import { PAUSES, type Pause } from './settings.ts';
@@ -14,11 +16,12 @@ const OSC_MACROS: readonly MacroId[] = ['BUILD_UP', 'DROP', 'CHAOS', 'RESET'];
 
 /**
  * Faixa [mín, máx, passo] de cada ajuste que `/parameter/{chave}` aceita (0–1 → mín–máx). Vem do KNOBS do roteiro
- * e, para o resto, dos sliders da tela. Fora daqui (de propósito): strobeDiv (só 1/2/4) e os ajustes de operação
- * (renderScale, psyQuality, psyBudgetMs, offset, white, black), que não mudam no meio do set por um fader de rede.
+ * e, para o resto, dos sliders da tela. Fora daqui (de propósito): strobeDiv e psyQuality (escolhas: vão por
+ * `/option`) e os ajustes de operação (renderScale, psyBudgetMs, white, black), que não mudam no meio do set.
  */
 export const OSC_PARAMS: Record<string, [number, number, number]> = {
   ...Object.fromEntries(Object.entries(KNOBS).map(([k, [, lo, hi]]) => [k, [lo, hi, 0.001]])),
+  offset: [-150, 50, 1], // sincronia (atraso do projetor): calibrar andando pela pista com o celular
   rel: [0.03, 0.5, 0.01], wave: [0, 1, 0.01], pauseThr: [0, 0.3, 0.01], rbWeight: [0, 0.5, 0.01], dropFade: [0.25, 8, 0.25], bgAngle: [0, 360, 1], bgBlur: [0, 40, 1],
   kaleido: [0, 1, 0.01], kaleidoN: [3, 12, 1], kaleidoSpin: [-1, 1, 0.01], kaleidoZoom: [0.5, 2, 0.01],
   tunnel: [0, 1, 0.01], tunnelSpeed: [0, 2, 0.01], tunnelDensity: [0, 1, 0.01],
@@ -41,6 +44,19 @@ export function oscToCommand(addr: string, args: OscArg[] = []): OscResult {
   const [head, sub, ...extra] = addr.slice(OSC_PREFIX.length).split('/');
   const a = args[0];
   const err = (e: string): OscResult => ({ error: `${addr}: ${e}` });
+  // /layer/{id}/on|opacity: o único endereço de 3 partes
+  if (head === 'layer') {
+    const field = extra[0];
+    if (!sub || extra.length !== 1 || (field !== 'on' && field !== 'opacity')) return err('use /layer/{id}/on ou /layer/{id}/opacity');
+    const key = `layers.${sub}.${field}`;
+    if (field === 'on') {
+      const on = a ? onArg(a) : undefined;
+      if (a && on === undefined) return err('argumento precisa ser i, T ou F');
+      return { cmd: { type: 'SET_PARAMETER', key, value: on === undefined ? -1 : on ? 1 : 0 } }; // sem argumento = alterna
+    }
+    const x = num(a);
+    return x === undefined || x < 0 || x > 1 ? err('opacidade de 0 a 1') : { cmd: { type: 'SET_PARAMETER', key, value: x } };
+  }
   if (extra.length) return err('endereço desconhecido');
   const noSub = sub === undefined;
 
@@ -55,7 +71,15 @@ export function oscToCommand(addr: string, args: OscArg[] = []): OscResult {
   const fade = (): number | undefined | null => (a ? num(a) ?? null : undefined);
 
   switch (head) {
-    case 'scene': case 'preview': {
+    case 'preview':
+      if (sub === 'clear') return { cmd: { type: 'PREVIEW_CLEAR' } };
+      if (sub === 'mode') {
+        if (!a) return { cmd: { type: 'PREVIEW_MODE' } };
+        const on = onArg(a);
+        return on === undefined ? err('argumento precisa ser i, T ou F') : { cmd: { type: 'PREVIEW_MODE', on } };
+      }
+    // fallthrough: /preview/{1–8}
+    case 'scene': {
       const index = slot(sub, 8);
       if (index === undefined) return err('cena de 1 a 8');
       if (head === 'preview') return { cmd: { type: 'SCENE_PREVIEW', index } };
@@ -69,7 +93,12 @@ export function oscToCommand(addr: string, args: OscArg[] = []): OscResult {
       if (f === null) return err('fade precisa ser número (beats)');
       return { cmd: f === undefined ? { type: 'SCENE_TAKE' } : { type: 'SCENE_TAKE', fade: f } };
     }
+    case 'save': {
+      const index = slot(sub, 8);
+      return index === undefined ? err('cena de 1 a 8') : { cmd: { type: 'SCENE_SAVE', index } };
+    }
     case 'bank': {
+      if (sub === 'next' || sub === 'prev') return { cmd: { type: 'BANK_STEP', delta: sub === 'next' ? 1 : -1 } };
       const index = slot(sub, MAX_BANKS);
       return index === undefined ? err(`banco de 1 a ${MAX_BANKS}`) : { cmd: { type: 'BANK_SET', index } };
     }
@@ -80,6 +109,35 @@ export function oscToCommand(addr: string, args: OscArg[] = []): OscResult {
       if (!noSub) return err('endereço desconhecido');
       const ms = num(a);
       return ms === undefined ? err('nudge precisa de ms (número)') : { cmd: { type: 'NUDGE', ms } };
+    }
+    case 'tempo':
+      if (sub === 'half') return { cmd: { type: 'TEMPO_HALF' } };
+      if (sub === 'double') return { cmd: { type: 'TEMPO_DOUBLE' } };
+      return err('tempo aceita half ou double');
+    case 'auto': // modo da automação; sem modo = o próximo
+      if (noSub) return { cmd: { type: 'AUTOMATION_MODE' } };
+      return (AUTOMATION_MODES as readonly string[]).includes(sub) ? { cmd: { type: 'AUTOMATION_MODE', mode: sub as AutomationMode } } : err(`automação: use ${AUTOMATION_MODES.join(', ')}`);
+    case 'fx': { // rajada de N beats (padrão 4), divisão opcional no 2º argumento
+      if (!FX_KINDS.includes(sub as FxKind)) return err(`efeito: use ${FX_KINDS.join(', ')}`);
+      const beats = a ? num(a) : 4, div = args[1] ? intArg(args[1]) : undefined;
+      if (beats === undefined) return err('beats precisa ser número');
+      if (args[1] && div === undefined) return err('divisão precisa ser inteiro (1, 2 ou 4)');
+      return { cmd: div === undefined ? { type: 'FX_BURST', fx: sub as FxKind, beats } : { type: 'FX_BURST', fx: sub as FxKind, beats, div } };
+    }
+    case 'video': return { cmd: { type: 'VIDEO_SET', id: sub ?? '' } }; // /video = sem vídeo; o id quem confere é o validate
+    case 'output':
+      if (sub === 'open') return { cmd: { type: 'OUTPUT_OPEN' } };
+      if (sub === 'close') return { cmd: { type: 'OUTPUT_CLOSE' } };
+      return err('output aceita open ou close');
+    case 'rec':
+      if (sub === 'start') return { cmd: { type: 'REC_START' } };
+      if (sub === 'stop') return { cmd: { type: 'REC_STOP' } };
+      return err('rec aceita start ou stop');
+    case 'option': { // o tipo do argumento segue a tabela: liga/desliga (T/F ou i), texto (s) ou número
+      const spec = sub !== undefined && Object.hasOwn(OPTIONS, sub) ? OPTIONS[sub] : undefined;
+      if (!spec) return err('opção desconhecida');
+      const value = spec.t === 'bool' ? onArg(a) : a?.t === 's' && typeof a.v === 'string' ? a.v : num(a);
+      return value === undefined ? err('falta o valor (T/F, número ou texto)') : { cmd: { type: 'SET_OPTION', key: sub!, value } };
     }
     case 'panic': return noSub ? { cmd: { type: 'PANIC' } } : err('endereço desconhecido');
     case 'pause': // Na pausa (D-25): /pause/stop|breathe|beat; sem modo = o próximo

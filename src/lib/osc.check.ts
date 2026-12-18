@@ -96,7 +96,56 @@ for (const [k, [, lo, hi]] of Object.entries(KNOBS)) assert.deepEqual(OSC_PARAMS
 assert.equal((cmd(`${P}parameter/mandalaPetals`, [f(0.5)]) as { value: number }).value, 10);
 assert.equal((cmd(`${P}parameter/size`, [i(1)]) as { value: number }).value, 150); // inteiro 0/1 também vale
 // todo ajuste numérico do Visual tem faixa OSC ou está fora de propósito (chave nova não fica esquecida)
-const OUT = ['strobeDiv', 'renderScale', 'psyQuality', 'psyBudgetMs', 'offset', 'white', 'black'];
+const OUT = ['strobeDiv', 'renderScale', 'psyQuality', 'psyBudgetMs', 'white', 'black'];
 for (const [k, v] of Object.entries(VISUAL)) if (typeof v === 'number') assert.ok(k in OSC_PARAMS !== OUT.includes(k), `${k}: faixa OSC ou lista de fora`);
 
-console.log(`osc: ok (${ok.length + 8} válidos, ${bad.length + 1} recusas, ${Object.keys(OSC_PARAMS).length} ajustes)`);
+
+// --- celular completo: endereços novos (o celular manda os mesmos do OSC) ---
+const s = (v: string): OscArg => ({ t: 's', v });
+const more: [string, OscArg[], ShowCommand][] = [
+  ['option/kaleidoMirror', [F], { type: 'SET_OPTION', key: 'kaleidoMirror', value: false }],
+  ['option/bgGrad', [i(1)], { type: 'SET_OPTION', key: 'bgGrad', value: true }],
+  ['option/strobeDiv', [i(4)], { type: 'SET_OPTION', key: 'strobeDiv', value: 4 }],
+  ['option/psyQuality', [f(2)], { type: 'SET_OPTION', key: 'psyQuality', value: 2 }],
+  ['option/color', [s('#ff2a55')], { type: 'SET_OPTION', key: 'color', value: '#ff2a55' }],
+  ['option/mod.kaleido', [s('bass')], { type: 'SET_OPTION', key: 'mod.kaleido', value: 'bass' }],
+  ['option/drop.strobe', [T], { type: 'SET_OPTION', key: 'drop.strobe', value: true }],
+  ['option/audio.sens', [f(2)], { type: 'SET_OPTION', key: 'audio.sens', value: 2 }],
+  ['option/audio.range', [s('Hi-tech')], { type: 'SET_OPTION', key: 'audio.range', value: 'Hi-tech' }],
+  ['option/layerSolo', [s('')], { type: 'SET_OPTION', key: 'layerSolo', value: '' }],
+  ['layer/tunnel/on', [], { type: 'SET_PARAMETER', key: 'layers.tunnel.on', value: -1 }],
+  ['layer/tunnel/on', [F], { type: 'SET_PARAMETER', key: 'layers.tunnel.on', value: 0 }],
+  ['layer/video/opacity', [f(0.5)], { type: 'SET_PARAMETER', key: 'layers.video.opacity', value: 0.5 }],
+  ['tempo/half', [], { type: 'TEMPO_HALF' }], ['tempo/double', [], { type: 'TEMPO_DOUBLE' }],
+  ['bank/next', [], { type: 'BANK_STEP', delta: 1 }], ['bank/prev', [], { type: 'BANK_STEP', delta: -1 }],
+  ['preview/mode', [], { type: 'PREVIEW_MODE' }], ['preview/mode', [T], { type: 'PREVIEW_MODE', on: true }],
+  ['preview/clear', [], { type: 'PREVIEW_CLEAR' }],
+  ['save/8', [], { type: 'SCENE_SAVE', index: 7 }],
+  ['auto', [], { type: 'AUTOMATION_MODE' }], ['auto/ASSIST', [], { type: 'AUTOMATION_MODE', mode: 'ASSIST' }],
+  ['fx/strobe', [], { type: 'FX_BURST', fx: 'strobe', beats: 4 }], ['fx/flash', [i(8), i(2)], { type: 'FX_BURST', fx: 'flash', beats: 8, div: 2 }],
+  ['video', [], { type: 'VIDEO_SET', id: '' }], ['video/abc-1.mp4', [], { type: 'VIDEO_SET', id: 'abc-1.mp4' }],
+  ['output/open', [], { type: 'OUTPUT_OPEN' }], ['output/close', [], { type: 'OUTPUT_CLOSE' }],
+  ['rec/start', [], { type: 'REC_START' }], ['rec/stop', [], { type: 'REC_STOP' }],
+  ['parameter/offset', [f(0)], { type: 'SET_PARAMETER', key: 'offset', value: -150 }],
+];
+for (const [a, args, want] of more) assert.deepEqual(cmd(P + a, args), want, a);
+const moreBad: [string, OscArg[], RegExp][] = [
+  ['option/naoExiste', [T], /opção desconhecida/], ['option/__proto__', [T], /opção desconhecida/], ['option/blackout', [T], /opção desconhecida/],
+  ['option/bgGrad', [], /falta o valor/], ['option/bgGrad', [s('sim')], /falta o valor/],
+  ['layer/tunnel', [], /layer/], ['layer/tunnel/x', [], /layer/], ['layer/tunnel/on', [s('x')], /i, T ou F/], ['layer/tunnel/opacity', [f(2)], /0 a 1/],
+  ['tempo/x', [], /half ou double/], ['save/9', [], /1 a 8/], ['auto/manual', [], /automação/],
+  ['fx/glitch', [], /efeito/], ['fx/strobe', [s('4')], /beats/], ['fx/strobe', [i(4), f(1.5)], /divisão/],
+  ['output', [], /open ou close/], ['rec/pause', [], /start ou stop/],
+];
+for (const [a, args, re] of moreBad) {
+  const r = oscToCommand(P + a, args);
+  assert.ok('error' in r, `${a} deveria ser recusado`);
+  assert.match(r.error, re, a);
+}
+// valor de opção errado chega como comando e o validate recusa (com motivo)
+for (const [a, args] of [['option/strobeDiv', [i(3)]], ['option/color', [s('red')]], ['option/mod.kaleido', [s('x')]], ['option/audio.gain', [f(99)]], ['video/a b', []]] as [string, OscArg[]][]) {
+  const r = oscToCommand(P + a, args);
+  assert.ok('cmd' in r && validate(r.cmd) !== null, a);
+}
+
+console.log(`osc: ok (${ok.length + more.length + 8} válidos, ${bad.length + moreBad.length + 1} recusas, ${Object.keys(OSC_PARAMS).length} ajustes)`);

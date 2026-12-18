@@ -9,6 +9,8 @@ export const SOURCES = {
 } as const;
 export type Source = keyof typeof SOURCES;
 export const PAUSES = { stop: 'parar', breathe: 'respirar', beat: 'seguir o beat' } as const;
+/** Gênero → faixa de BPM da detecção (aba Áudio › Andamento). */
+export const RANGES: Record<string, [number, number]> = { Psy: [135, 150], 'Dark/Forest': [145, 185], 'Hi-tech': [175, 220], Auto: [80, 220] };
 export type Pause = keyof typeof PAUSES;
 export type ModTarget = 'amount' | 'glow' | 'chroma' | 'bgPulse' | 'bgFlash' | 'fxFlash' | 'fxShake' | 'trailZoom' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch';
 // Efeitos que podem ficar "só no drop": somem no breakdown sem grave e entram quando o grave volta.
