@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.3.22] - 2026-12-19
+
 ### Adicionado
 
 - **Fractal** (Psy Engine): fractal de Julia mudando de forma devagar, com as cores do fundo e da logo, por baixo da logo; a fonte dá o zoom. Ajustes **Velocidade** e **Forma**.
