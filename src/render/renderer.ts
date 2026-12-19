@@ -14,8 +14,12 @@
 //   túnel          1                        2/3/5 camadas × 2 cossenos              3 / 4 / 6
 //   caleidoscópio  1 + 1/2/4                 1/2/4 amostras                          2 / 3 / 5
 //   glitch         4 (fixo)                 — (só desenha nos 120 ms da rajada)     4 / 4 / 4
-//   lasers         2 (quadro + logo)        — (feixe mais próximo direto do ângulo) 2 / 2 / 2
-//   eco da logo    2 + 3/6/6 cópias          3/6/6 cópias (baixa limita a 3)         5 / 8 / 8
+//   lasers         2 (quadro + logo)        — (feixe mais próximo direto do ângulo) 8 / 8 / 8 (medido)
+//   eco da logo    2 + 3/6/6 cópias          3/6/6 cópias (baixa limita a 3)         16 / 17 / 20 (medido)
+//   fractal        1                        24/48/96 iterações de Julia              12 / 12 / 15 (medido)
+//   hiperespaço    1                        3/4/6 camadas × 3 hashes                 13 / 14 / 24 (medido)
+//   raios de luz   2 + 6/10/16 (mipmap 3)   só no trecho do caminho que cruza a logo 15 / 22 / 30 (medido)
+//   (medido = ms acima da base em 1080p, GPU do PC de desenvolvimento, convertido pela escala do orgânico)
 //   + mistura      2 por camada não-normal ou translúcida (1 passe; 2 alvos do compositor, criados uma vez)
 //
 // Camadas (DK-051/052, layers.ts): a ordem dos módulos entre a cena e o pós vem de `visual.layers`; cada camada
@@ -44,6 +48,9 @@ import { TunnelEffect } from './effects/tunnel';
 import { MandalaEffect } from './effects/mandala';
 import { LasersEffect } from './effects/lasers';
 import { EchoEffect } from './effects/echo';
+import { FractalEffect } from './effects/fractal';
+import { StarsEffect } from './effects/stars';
+import { RaysEffect } from './effects/rays';
 import { KaleidoEffect } from './effects/kaleido';
 import { OrganicEffect } from './effects/organic';
 import { ParticlesEffect } from './effects/particles';
@@ -131,6 +138,7 @@ export class Renderer {
       new SceneEffect(), new OrganicEffect(), new TunnelEffect(), new ParticlesEffect(), new MandalaEffect(), new KaleidoEffect(),
       new FeedbackEffect(), new GlitchEffect(), new VideoEffect(), new PostEffect(), // vídeo: só com a camada `video` (DK-063)
       new LasersEffect(), new EchoEffect(), // efeitos novos (DK-155/156); a ordem de desenho vem das camadas
+      new FractalEffect(), new StarsEffect(), new RaysEffect(), // DK-151/152/158
     ];
     for (const e of this.effects) this.guard(e, () => e.init(gl, h));
     this.byId = new Map(this.effects.map((e) => [e.id, e]));

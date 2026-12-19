@@ -28,6 +28,7 @@ const SOLO = {
   'solo:trail': { trail: 0.8 },
   'solo:lasers': { lasers: 0.9 }, 'solo:echo': { echo: 0.9 }, // DK-155/156
   'opcao:hideLogo': { hideLogo: true, bgGrad: true, fxRings: 0 },
+  'solo:fractal': { fractal: 0.9 }, 'solo:stars': { stars: 0.9 }, 'solo:rays': { rays: 0.9 }, // DK-151/152/158
 };
 
 const freePort = () => new Promise((ok) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => ok(p)); }); });

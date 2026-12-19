@@ -21,6 +21,6 @@ assert.equal(strobeAllowed(-3, 3), true); // beat negativo antes do 1º kick
 assert.ok(Object.keys(SAFE_LOOK).every((k) => k in lookOf(VISUAL)), 'SAFE_LOOK só com chaves de cena');
 // PÂNICO e Reset acalmam o Psy Engine inteiro: todo módulo (lista do orçamento do renderer) vai a 0
 for (const m of Object.keys(NAMES)) assert.equal((SAFE_LOOK as Record<string, number>)[m], 0, `SAFE_LOOK zera o módulo ${m}`);
-assert.equal(Object.keys(NAMES).length, 8); // 6 de hoje + lasers e eco (DK-155/156)
+assert.equal(Object.keys(NAMES).length, 11); // 6 de antes + lasers, eco (onda A) + fractal, hiperespaço, raios (onda B)
 
 console.log('safety: ok');

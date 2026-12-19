@@ -174,6 +174,41 @@
     </div>
   {/if}
 </div>
+
+<div class="psy" class:on={vs.fractal > 0}>
+  <Slider label="Fractal" bind:value={vs.fractal} learn="fractal" bind:mod={vs.mod.fractal} bind:range={vs.range.fractal} bind:drop={vs.drop.fractal} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.fractal > 0}
+    <div class="sub">
+      {#if ms('fractal')}<small class="cost">{ms('fractal')}</small>{/if}
+      <Slider label="Velocidade" bind:value={vs.fractalSpeed} learn="fractalSpeed" min={0} max={2} step={0.01} def={VISUAL.fractalSpeed} fmt={f2} />
+      <Slider label="Forma" bind:value={vs.fractalShape} learn="fractalShape" min={0} max={1} step={0.01} def={VISUAL.fractalShape} fmt={f2} />
+      <p class="keys">Fractal de Julia mudando de forma devagar, com as cores do fundo e da logo. Passa por baixo da logo. A fonte escolhida dá o zoom. É o módulo mais pesado: na qualidade Alta, confira o custo.</p>
+    </div>
+  {/if}
+</div>
+
+<div class="psy" class:on={vs.stars > 0}>
+  <Slider label="Hiperespaço" bind:value={vs.stars} learn="stars" bind:mod={vs.mod.stars} bind:range={vs.range.stars} bind:drop={vs.drop.stars} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.stars > 0}
+    <div class="sub">
+      {#if ms('stars')}<small class="cost">{ms('stars')}</small>{/if}
+      <Slider label="Velocidade" bind:value={vs.starsSpeed} learn="starsSpeed" min={0} max={2} step={0.01} def={VISUAL.starsSpeed} fmt={f2} />
+      <Slider label="Quantidade" bind:value={vs.starsDensity} learn="starsDensity" min={0} max={1} step={0.01} def={VISUAL.starsDensity} fmt={f2} />
+      <p class="keys">Estrelas saindo do centro por baixo da logo. A fonte escolhida acelera e estica os traços: com "só no drop", o drop vira salto para o hiperespaço.</p>
+    </div>
+  {/if}
+</div>
+
+<div class="psy" class:on={vs.rays > 0}>
+  <Slider label="Raios de luz" bind:value={vs.rays} learn="rays" bind:mod={vs.mod.rays} bind:range={vs.range.rays} bind:drop={vs.drop.rays} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.rays > 0}
+    <div class="sub">
+      {#if ms('rays')}<small class="cost">{ms('rays')}</small>{/if}
+      <Slider label="Comprimento" bind:value={vs.raysLength} learn="raysLength" min={0} max={1} step={0.01} def={VISUAL.raysLength} fmt={f2} />
+      <p class="keys">Luz saindo de trás da logo, no formato dela. A fonte escolhida acende e estica os raios. Com "Esconder a logo" não aparece.</p>
+    </div>
+  {/if}
+</div>
 </div>
 
 <span class="lbl">Qualidade do Psy Engine</span>

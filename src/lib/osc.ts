@@ -30,6 +30,8 @@ export const OSC_PARAMS: Record<string, [number, number, number]> = {
   organic: [0, 1, 0.01], organicScale: [0.3, 3, 0.01], glitch: [0, 1, 0.01],
   lasers: [0, 1, 0.01], lasersN: [2, 12, 1], lasersSweep: [0, 1, 0.01],
   echo: [0, 1, 0.01], echoCopies: [2, 6, 1], echoSpread: [0, 1, 0.01],
+  fractal: [0, 1, 0.01], fractalSpeed: [0, 2, 0.01], fractalShape: [0, 1, 0.01],
+  stars: [0, 1, 0.01], starsSpeed: [0, 2, 0.01], starsDensity: [0, 1, 0.01], rays: [0, 1, 0.01], raysLength: [0, 1, 0.01],
 };
 
 const num = (a?: OscArg) => (a?.t === 'i' || a?.t === 'f') && typeof a.v === 'number' && Number.isFinite(a.v) ? a.v : undefined;

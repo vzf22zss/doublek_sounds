@@ -36,5 +36,7 @@ for (const k of keys) assert.notEqual(vals[k], undefined, `valor de ${k}`);
 assert.equal(vals['mod.kaleido'], 'lfo');
 assert.equal(vals['audio.range'], 'Psy');
 const size = JSON.stringify(REMOTE_SCHEMA).length;
-assert.ok(size <= 8 * 1024, `esquema com ${size} bytes`);
+// teto de bom senso para o celular, não do transporte (o esquema vai pela IPC e numa linha de SSE, sem limite):
+// 8 KB até a 0.3.21; 12 KB com os efeitos novos das ondas B e C (docs/PLANO-EFEITOS-NOVOS.md)
+assert.ok(size <= 12 * 1024, `esquema com ${size} bytes`);
 console.log(`remote-ui: ok (${n} controles, ${keys.length} chaves, esquema ${(size / 1024).toFixed(1)} KB)`);

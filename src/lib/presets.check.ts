@@ -46,7 +46,7 @@ assert.throws(() => presetLook('x'));
   const [old] = validScenes([{ name: 'antiga', look: { color: '#ffffff' } }, ...empty]);
   assert.deepEqual(old!.look.layers, defaultLayers(), 'cena antiga sem layers ganha o padrão');
   const [bad] = validScenes([{ name: 'x', look: { layers: [{ id: 'evil' }, { id: 'glitch', opacity: 9 }] } }, ...empty]);
-  assert.equal(bad!.look.layers.length, 9, 'lixo nas camadas vira lista completa');
+  assert.equal(bad!.look.layers.length, defaultLayers().length, 'lixo nas camadas vira lista completa');
   assert.equal(bad!.look.layers[0].id, 'glitch');
   assert.equal(bad!.look.layers[0].opacity, 1);
   // crossfade de cenas: a lista troca inteira em t = 0,5, sem erro

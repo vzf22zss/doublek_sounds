@@ -158,15 +158,17 @@ assert.equal(jumped(10, 10.1), false);
 // e o que já existia fica como estava
 {
   const old: any = structuredClone(VISUAL);
-  for (const k of ['lasers', 'lasersN', 'lasersSweep', 'echo', 'echoCopies', 'echoSpread']) delete old[k];
-  delete old.mod.lasers; delete old.mod.echo; delete old.drop.lasers; delete old.drop.echo;
-  old.layers = old.layers.filter((l: { id: string }) => l.id !== 'lasers' && l.id !== 'echo');
+  const NEW = ['lasers', 'echo', 'fractal', 'stars', 'rays']; // ondas A e B
+  for (const k of [...NEW, 'lasersN', 'lasersSweep', 'echoCopies', 'echoSpread', 'fractalSpeed', 'fractalShape', 'starsSpeed', 'starsDensity', 'raysLength']) delete old[k];
+  for (const k of NEW) { delete old.mod[k]; delete old.drop[k]; }
+  old.layers = old.layers.filter((l: { id: string }) => !NEW.includes(l.id));
   old.kaleido = 0.7; old.mod.kaleido = 'bass';
   const v = validVisual(old);
   assert.equal(v.lasers, 0); assert.equal(v.echo, 0);
   assert.equal(v.mod.lasers, 'kick'); assert.equal(v.drop.echo, false);
   assert.equal(v.kaleido, 0.7); assert.equal(v.mod.kaleido, 'bass');
-  assert.deepEqual(v.layers.slice(-2).map((l) => l.id), ['lasers', 'echo'], 'camadas novas entram no fim');
+  assert.deepEqual(v.layers.slice(-NEW.length).map((l) => l.id), NEW, 'camadas novas entram no fim');
+  for (const k of NEW) assert.equal((v as any)[k], 0, `${k} desligado`);
   const look = validScenes([{ name: 'velha', look: lookOf(old) }, null, null, null, null, null, null, null])[0]!.look;
   assert.equal(look.lasers, 0); assert.equal(look.echo, 0); assert.equal(look.kaleido, 0.7);
 }

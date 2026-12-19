@@ -13,10 +13,12 @@ export const PAUSES = { stop: 'parar', breathe: 'respirar', beat: 'seguir o beat
 export const RANGES: Record<string, [number, number]> = { Psy: [135, 150], 'Dark/Forest': [145, 185], 'Hi-tech': [175, 220], Auto: [80, 220] };
 export type Pause = keyof typeof PAUSES;
 export type ModTarget = 'amount' | 'glow' | 'chroma' | 'bgPulse' | 'bgFlash' | 'fxFlash' | 'fxShake' | 'trailZoom' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch'
-  | 'lasers' | 'echo'; // DK-155/156
+  | 'lasers' | 'echo' // DK-155/156
+  | 'fractal' | 'stars' | 'rays'; // DK-151/152/158
 // Efeitos que podem ficar "só no drop": somem no breakdown sem grave e entram quando o grave volta.
 export type DropTarget = 'fxFlash' | 'fxRings' | 'fxBars' | 'fxRadial' | 'trail' | 'strobe' | 'chroma' | 'fxShake' | 'bgPulse' | 'bgFlash' | 'bgMedia' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch'
-  | 'lasers' | 'echo'; // DK-155/156
+  | 'lasers' | 'echo' // DK-155/156
+  | 'fractal' | 'stars' | 'rays'; // DK-151/152/158
 
 export const VISUAL = {
   // logo
@@ -34,6 +36,7 @@ export const VISUAL = {
     bgFlash: 'auto', fxFlash: 'auto', fxShake: 'kick', trailZoom: 'auto',
     kaleido: 'lfo', tunnel: 'bass', mandala: 'kick', particles: 'kick', organic: 'sub', glitch: 'kick',
     lasers: 'kick', echo: 'kick', // DK-155/156
+    fractal: 'bass', stars: 'kick', rays: 'kick', // DK-151/152/158
   } as Record<ModTarget, Source>,
   // régua: [mín, máx] do nível da fonte; abaixo do mínimo o efeito fica parado, no máximo chega a 100%.
   // Sem entrada = [0, 1] (a fonte passa direto, como antes).
@@ -43,6 +46,7 @@ export const VISUAL = {
     chroma: false, fxShake: false, bgPulse: false, bgFlash: false, bgMedia: false,
     kaleido: false, tunnel: false, mandala: false, particles: false, organic: false, glitch: false,
     lasers: false, echo: false, // DK-155/156
+    fractal: false, stars: false, rays: false, // DK-151/152/158
   } as Record<DropTarget, boolean>,
   dropFade: 1, // beats para os efeitos "só no drop" entrarem/saírem
   // fundo
@@ -63,6 +67,9 @@ export const VISUAL = {
   // Efeitos novos (docs/PLANO-EFEITOS-NOVOS.md): atrás da logo pela máscara da logo
   lasers: 0, lasersN: 6, lasersSweep: 0.5, // DK-156: feixes (2–12) e varredura no compasso
   echo: 0, echoCopies: 4, echoSpread: 0.5, // DK-155: cópias (2–6) e abertura
+  fractal: 0, fractalSpeed: 0.5, fractalShape: 0.3, // DK-151: Julia em metamorfose (por baixo da logo)
+  stars: 0, starsSpeed: 0.6, starsDensity: 0.5, // DK-152: hiperespaço (por baixo da logo)
+  rays: 0, raysLength: 0.5, // DK-158: raios de luz saindo da logo
   // DK-051/053: ordem, liga/desliga, opacidade e mistura de cada camada; entra nas cenas (sanitizeLayers valida).
   // No crossfade de cenas a lista troca inteira em t = 0,5, como os outros objetos (ver `blend`).
   layers: defaultLayers(),
