@@ -37,7 +37,7 @@ export const REMOTE_SCHEMA: Schema = {
     { title: 'Logo', items: [
       p('size', 'Tamanho', { d: 0, u: '%' }), p('amount', 'Pulso', { mod: 1 }), p('glow', 'Brilho (glow)', { mod: 1 }),
       p('chroma', 'Aberração cromática', { mod: 1, drop: 'chroma', d: 1, u: ' px' }), color('color', 'Cor do brilho'),
-      o('rmWhite', 'Remover fundo branco'), o('rmBlack', 'Remover fundo preto'),
+      o('rmWhite', 'Remover fundo branco'), o('rmBlack', 'Remover fundo preto'), o('hideLogo', 'Esconder a logo'),
     ] },
     { title: 'Flash, anéis e espectro', items: [
       p('fxFlash', 'Flash', { mod: 1, drop: 'fxFlash' }), p('fxRings', 'Anéis a cada kick', { drop: 'fxRings' }),

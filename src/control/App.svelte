@@ -1048,6 +1048,10 @@
           <button onclick={() => autoColors('logo')} title="Analisa a logo e ajusta brilho, ondas, flash, espectro e o degradê do fundo">Cores da logo</button>
           <label class="color">Cor do brilho <input type="color" bind:value={vs.color} /></label>
         </div>
+        <label class="check">
+          <input type="checkbox" bind:checked={vs.hideLogo} />
+          <span>Esconder a logo <small>só o fundo, a foto ou o vídeo, com os efeitos; vale por cena</small></span>
+        </label>
         <Slider label="Tamanho" bind:value={vs.size} learn="size" min={10} max={150} step={1} def={VISUAL.size} fmt={(v) => v + '%'} />
         <Slider label="Pulso" bind:value={vs.amount} learn="amount" bind:mod={vs.mod.amount} bind:range={vs.range.amount} min={0} max={1.5} step={0.01} def={VISUAL.amount} fmt={f2} />
         <Slider label="Brilho (glow)" bind:value={vs.glow} learn="glow" bind:mod={vs.mod.glow} bind:range={vs.range.glow} min={0} max={1} step={0.01} def={VISUAL.glow} fmt={f2} />

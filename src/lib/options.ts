@@ -19,7 +19,7 @@ const num = (lo: number, hi: number, step: number): OptSpec => ({ t: 'num', lo, 
 export const AUDIO_NUM = { sens: num(0.5, 3, 0.05), gain: num(0.25, 40, 0.25), gate: num(0, 0.2, 0.001), dropThr: num(0.1, 0.8, 0.01) };
 
 export const OPTIONS: Record<string, OptSpec> = {
-  ...Object.fromEntries(['kaleidoMirror', 'bgGrad', 'rmWhite', 'rmBlack', 'predict', 'psyAuto', 'psySafe', 'react', 'safeFlash', 'fxSafe'].map((k) => [k, bool])),
+  ...Object.fromEntries(['kaleidoMirror', 'bgGrad', 'rmWhite', 'rmBlack', 'hideLogo', 'predict', 'psyAuto', 'psySafe', 'react', 'safeFlash', 'fxSafe'].map((k) => [k, bool])),
   strobeDiv: { t: 'enum', vals: [1, 2, 4] },
   bgFit: { t: 'enum', vals: ['cover', 'contain'] },
   psyQuality: { t: 'enum', vals: [0, 1, 2] },

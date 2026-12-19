@@ -21,6 +21,7 @@ export type DropTarget = 'fxFlash' | 'fxRings' | 'fxBars' | 'fxRadial' | 'trail'
 export const VISUAL = {
   // logo
   size: 40, amount: 0.45, chroma: 0, glow: 0.6, color: '#7c5cff', rmWhite: false, white: 230, rmBlack: false, black: 24,
+  hideLogo: false, // sem logo: só o fundo, a foto ou o vídeo (e os efeitos); entra nas cenas
   // reação
   rel: 0.12, wave: 0.8, predict: true, offset: -40,
   // na pausa (sem kick, nível abaixo de pauseThr): parar, respirar ou seguir o beat (o pulso previsto de antes da Onda 10;

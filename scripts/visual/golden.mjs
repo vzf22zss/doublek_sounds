@@ -25,6 +25,7 @@ const SOLO = {
   'solo:mandala': { mandala: 0.8 }, 'solo:kaleido': { kaleido: 0.8 }, 'solo:glitch': { glitch: 0.8 },
   'solo:trail': { trail: 0.8 },
   'solo:lasers': { lasers: 0.9 }, 'solo:echo': { echo: 0.9 }, // DK-155/156
+  'opcao:hideLogo': { hideLogo: true, bgGrad: true, fxRings: 0 },
 };
 
 const freePort = () => new Promise((ok) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => ok(p)); }); });

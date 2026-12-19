@@ -117,6 +117,12 @@ async function prepareLogo(v: Visual, onBad?: () => void): Promise<Prepared> {
   return { image: c, glow: g, aspect: h / w };
 }
 
+/** "Esconder a logo": textura transparente no lugar da logo. A cena não muda; logo, brilho e aberração somem juntos. */
+function noLogo(): Prepared {
+  const [c] = canvas(2, 2), [g] = canvas(2, 2);
+  return { image: c, glow: g, aspect: 1 };
+}
+
 function prepareBg(v: Visual, img: HTMLImageElement | null): Prepared | null {
   if (!img) return null;
   const s = Math.min(1, 2560 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -383,11 +389,12 @@ export function assetSync(r: { setLogo(p: Prepared): void; setBg(p: Prepared | n
     o.onVideoFail?.(`Vídeo de fundo "${name}" ${why}: o telão voltou para a foto/cor.`);
   };
   return async (v: Visual, force = false) => {
-    const lk = `${v.rmWhite}|${v.white}|${v.rmBlack}|${v.black}`, bk = `${v.bgBlur}`;
+    const lk = `${v.rmWhite}|${v.white}|${v.rmBlack}|${v.black}|${v.hideLogo}`, bk = `${v.bgBlur}`;
     const doLogo = force || lk !== logoKey, doBg = force || bk !== bgKey;
     logoKey = lk; bgKey = bk;
     if (force) bgImg = null;
-    if (doLogo) r.setLogo(await prepareLogo(v, () => o.onImageFail?.('Logo guardada inválida: o telão está usando a logo padrão. Carregue a logo de novo.')));
+    if (doLogo && v.hideLogo) r.setLogo(noLogo());
+    else if (doLogo) r.setLogo(await prepareLogo(v, () => o.onImageFail?.('Logo guardada inválida: o telão está usando a logo padrão. Carregue a logo de novo.')));
     if (doBg) await bg(v);
     if (force || v.bgVideo !== vid) {
       const changed = v.bgVideo !== vid, my = ++token;
