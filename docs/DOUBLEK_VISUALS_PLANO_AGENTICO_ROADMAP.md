@@ -988,6 +988,7 @@ Cada lote de integração (`integ/onda-N`) vira uma versão; publica-se quando o
 | 0.3.18 | Rekordbox ao vivo sem instalar nada | rkbx_link embutido (Rekordbox 6.8.8 e 7.2.2), entrada sem microfone, BPM do deck master no relógio do beat, remover fundo preto da logo | **publicada** 2026-12-16 (`prod` @ `2cee58d`; MSI, .sig, latest.json, SHA256SUMS; release e CI verdes) |
 | 0.3.19 | Interface organizada | Psy Engine em cartões (ajustes do módulo dentro do cartão), ajustes de uma opção recuados com fio lateral em todas as abas, atalhos separados, texto de ajuda da Gravação/diário corrigido | **publicada** 2026-12-17 (`prod` @ `80368f0`; MSI, .sig, latest.json, SHA256SUMS; CI 50165358576 e release 50165928358 verdes) |
 | 0.3.20 | celular app completo | Celular com abas (todos os efeitos, Psy Engine, camadas, áudio, telão, gravação, roteiro), estado empurrado por SSE com vigia, pareamento de 12 h e por QR, `SET_OPTION`/`OUTPUT`/`REC` no protocolo e no OSC, segurança só liga pela rede; smoke celular 27/0/0 | **publicada** 2026-12-18 22:23 UTC (`prod` @ `8ada53e`; MSI, .sig, latest.json, SHA256SUMS; CI 50400293347 e release 50400684269 verdes); celular real testado pelo mantenedor (funcionou) |
+| 0.3.21 | efeitos novos, onda A | Lasers e Eco da logo no Psy Engine (atrás da logo pela máscara da logo), **Esconder a logo**, base visual pixel a pixel (`scripts/visual/golden.mjs`); efeitos de hoje idênticos (34/34); smoke 38/0/0; testado pelo mantenedor no app | na `main`, publicando |
 | 0.4.0 | fechamento M0 | depois de D-01 e DK-141 | bloqueada (D-09) |
 
 ---

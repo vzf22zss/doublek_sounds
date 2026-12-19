@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.3.21] - 2026-12-18
+
 ### Adicionado
 
 - **Lasers** (Psy Engine): feixes finos na cor da logo saindo de trás dela, varrendo a cada compasso; ajustes **Feixes** e **Varredura**.
