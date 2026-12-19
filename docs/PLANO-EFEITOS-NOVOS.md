@@ -1,7 +1,7 @@
 # Plano — 10 efeitos novos no Psy Engine (DK-150…160)
 
 Pedido do mantenedor (2026-12-18): "faça um plano para todos os novos efeitos! mas não pode mexer nos outros!".
-Estado de partida: `main` @ `cd3099d` (v0.3.20). Onda A publicada na 0.3.21 (lasers, eco da logo, base visual, máscara da logo e, a pedido, **Esconder a logo**). Onda B (fractal, hiperespaço, raios) na branch `feat/efeitos-onda-b`.
+Estado de partida: `main` @ `cd3099d` (v0.3.20). **Plano concluído.** Onda A publicada na 0.3.21 (lasers, eco da logo, base visual, máscara da logo e, a pedido, **Esconder a logo**). Ondas B, C e D juntas na 0.3.22, a pedido do mantenedor ("1 só com todos os efeitos"): fractal, hiperespaço, raios, moiré, negativo, mosaico, osciloscópio e inclinação 3D.
 
 ## 1. A regra: não mexer nos efeitos que já existem
 
@@ -71,7 +71,10 @@ Notas por efeito:
   amostra só o trecho do caminho que cruza a logo, no mipmap 3: 3,8 / 5,5 / 7,6 ms. Ganhou feixes girando devagar,
   senão uma logo redonda dava só um halo.
 - **Custos medidos** (1080p, GPU do PC de desenvolvimento, ms acima da base): lasers ~2; eco 4–5; fractal 3,0–3,8;
-  hiperespaço 3,2–6,0; raios 3,8–7,6; para comparar, o orgânico 6,9–11,6.
+  hiperespaço 3,2–6,0; raios 3,8–7,6; moiré, negativo, mosaico, osciloscópio e inclinação 1,3–3,3; para comparar, o
+  orgânico 6,9–12,2.
+- **Negativo** (feito, 0.3.22): usa o limitador de rajadas do glitch (`burst`) em vez de um novo. Com o limite de
+  flashes, a inversão para em 50%: a imagem fica acinzentada na rajada. Sem o limite, inverte inteira.
 - **Negativo**: é um flash. Com `safeFlash` (padrão) obedece ao mesmo limite do strobe (`strobeEvery`, ≤ 3/s) e a
   intensidade para em `SAFE_FLASH_MAX`. `safety.check` ganha a varredura 80–220 BPM para ele. PÂNICO zera.
 - **Moiré**: listras de alto contraste podem incomodar pessoas fotossensíveis mesmo sem piscar. Com `safeFlash`,
@@ -123,8 +126,8 @@ preto. Nenhum arquivo existente muda.
 |------|---------|---------------------|---------|
 | A | DK-150 base visual (§1) + `logo-mask.ts`; DK-156 Lasers; DK-155 Eco | Os dois de maior impacto e a infraestrutura que os outros usam | 0.3.21 |
 | B | DK-151 Fractal, DK-152 Hiperespaço, DK-158 Raios de luz | Os pesados: precisam do orçamento medido em GPU real | 0.3.22 |
-| C | DK-153 Moiré, DK-154 Negativo, DK-159 Mosaico, DK-160 Osciloscópio | Baratos; dois deles com regra de segurança | 0.3.23 |
-| D | DK-157 Inclinação 3D | Decidido (§5); fica por último porque é o mais simples de encaixar depois | 0.3.23 ou depois |
+| C | DK-153 Moiré, DK-154 Negativo, DK-159 Mosaico, DK-160 Osciloscópio | Baratos; dois deles com regra de segurança | 0.3.22 (junto com B e D) |
+| D | DK-157 Inclinação 3D | Decidido (§5) | 0.3.22 (junto com B e C) |
 
 Numeração: DK-150 infraestrutura; 151 fractal; 152 hiperespaço; 153 moiré; 154 negativo; 155 eco; 156 lasers;
 157 inclinação 3D; 158 raios; 159 mosaico; 160 osciloscópio.

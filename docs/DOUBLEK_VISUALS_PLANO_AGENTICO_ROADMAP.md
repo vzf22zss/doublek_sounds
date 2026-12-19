@@ -747,14 +747,14 @@ Audio Engine (Rust) ──► Music Features ──► Show Engine / Dispatcher
 - [x] **DK-150** Base visual versionada (`scripts/visual/golden.mjs` + `baseline.json`, 34 casos; `--gpu` e `--out`) + máscara da logo (`logo-mask.ts` + check). — 2026-12-18, `feat/efeitos-onda-a`. Conferida: duas rodadas iguais; mudar o túnel acusa exatamente os 4 casos dele.
 - [x] **DK-151** Fractal (Julia em metamorfose; o mergulho infinito caía no preto). — 2026-12-18, `feat/efeitos-onda-b`. Prova: base visual 34/34 igual, `--gpu` sem erro (40 casos), checks e typecheck verdes, smoke no exe 38/0/0; custo medido em 1080p (ver plano). GPU do datashow: NÃO VERIFICADO.
 - [x] **DK-152** Hiperespaço (estrelas). — 2026-12-18, `feat/efeitos-onda-b`. Mesma prova do DK-151.
-- [ ] **DK-153** Moiré (teto de contraste com `safeFlash`). Onda C.
-- [ ] **DK-154** Negativo no kick + giro de paleta (limite de flashes do strobe). Onda C.
+- [x] **DK-153** Moiré (contraste e densidade ≤ `SAFE_PATTERN_MAX` com `safeFlash`, `moireSafe` no safety.check). — 2026-12-19, `feat/efeitos-onda-b`. Prova: base visual 34/34 igual, `--gpu` 45 casos sem erro, checks e typecheck verdes, custo medido em 1080p (1,3–3,3 ms), smoke no exe na release. GPU do datashow: NÃO VERIFICADO.
+- [x] **DK-154** Negativo em rajada + giro de paleta: limitador do glitch (`burst`, ≤ 3/s; check com semicolcheia a 220 BPM) e intensidade ≤ `SAFE_FLASH_MAX`. — 2026-12-19. Mesma prova do DK-153.
 - [x] **DK-155** Eco da logo. — 2026-12-18, `feat/efeitos-onda-a`. Prova: base visual 34/34 igual pixel a pixel à de `cd3099d`, diff vazio nos arquivos dos efeitos de hoje, `--gpu` sem erro de shader, checks 31/31, typecheck 0, smoke no exe 38/0/0 (resposta, fx, celular). GPU do datashow e show real: NÃO VERIFICADO.
 - [x] **DK-156** Lasers. — 2026-12-18, `feat/efeitos-onda-a`. Mesma prova do DK-155.
-- [ ] **DK-157** Inclinação 3D — decidido pelo mantenedor (2026-12-18): inclina o quadro todo, sem gancho na cena (plano §5). Onda D.
+- [x] **DK-157** Inclinação 3D do quadro todo (decisão do mantenedor), borda espelhada. — 2026-12-19. Mesma prova do DK-153.
 - [x] **DK-158** Raios de luz (só o trecho do caminho que cruza a logo, mipmap 3: 22 → 7,6 ms em Alta). — 2026-12-18, `feat/efeitos-onda-b`. Mesma prova do DK-151.
-- [ ] **DK-159** Mosaico. Onda C.
-- [ ] **DK-160** Osciloscópio (v1 pelo espectro, sem mudar o Rust). Onda C.
+- [x] **DK-159** Mosaico. — 2026-12-19. Mesma prova do DK-153.
+- [x] **DK-160** Osciloscópio pelas 64 bandas do espectro, atrás da logo (sem mudar o Rust). — 2026-12-19. Mesma prova do DK-153.
 - [x] **Esconder a logo** (pedido do mantenedor no meio da onda A): `hideLogo` na aba Logo, no celular e no OSC; entra nas cenas. O telão recebe uma textura transparente no lugar da logo (assetSync), a cena não muda. Base visual 34/34 igual; caso `opcao:hideLogo` conferido.
 
 **Gate de cada módulo posterior:** executar critérios próprios + DoD global; não trocar estabilidade por quantidade de recursos.

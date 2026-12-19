@@ -11,7 +11,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Fractal** (Psy Engine): fractal de Julia mudando de forma devagar, com as cores do fundo e da logo, por baixo da logo; a fonte dá o zoom. Ajustes **Velocidade** e **Forma**.
 - **Hiperespaço** (Psy Engine): estrelas saindo do centro que esticam em traços com o kick; com "só no drop", o drop vira salto para o hiperespaço. Ajustes **Velocidade** e **Quantidade**.
 - **Raios de luz** (Psy Engine): luz saindo de trás da logo, no formato dela. Ajuste **Comprimento**.
-- Os três entram nas camadas (no fim da lista), nas cenas, no MIDI learn, no OSC e no celular; PÂNICO e o interruptor do Psy Engine os desligam. Cenas e Show Packs antigos abrem iguais, com os três desligados.
+- **Moiré** (Psy Engine): anéis que se cruzam em ondas de interferência, por baixo da logo. Com o limite de flashes, contraste e densidade das listras ficam pela metade.
+- **Negativo** (Psy Engine): inverte as cores numa rajada curta quando a fonte bate (no máximo 3 por segundo e 50% com o limite de flashes); **Girar paleta** muda as cores do quadro todo a cada beat.
+- **Mosaico** (Psy Engine): o quadro quebra em blocos no kick e volta liso.
+- **Osciloscópio** (Psy Engine): linha de neon atravessando a tela, ondulando com o espectro da música, por trás da logo.
+- **Inclinação 3D** (Psy Engine): a imagem inteira vira uma tela inclinada em perspectiva, balançando a cada compasso.
+- Os oito efeitos novos entram nas camadas (no fim da lista), nas cenas, no MIDI learn, no OSC e no celular; PÂNICO e o interruptor do Psy Engine os desligam. Cenas e Show Packs antigos abrem iguais, com eles desligados.
+- **Base visual** para quem desenvolve: `scripts/visual/golden.mjs` prova que os efeitos antigos desenham igual pixel a pixel (e `--gpu` confere a compilação na placa de vídeo).
 
 ## [0.3.21] - 2026-12-18
 

@@ -405,7 +405,7 @@ os dois Espectros, Rastro, Strobe e Tremor têm o chip **drop** (seção 12).
 
 ### Psy Engine
 
-Acima dos efeitos clássicos (logo depois do **Mapa de automação** e dos **Efeitos da comunidade**), a aba Efeitos tem a seção **Psy Engine**: onze módulos que
+Acima dos efeitos clássicos (logo depois do **Mapa de automação** e dos **Efeitos da comunidade**), a aba Efeitos tem a seção **Psy Engine**: dezesseis módulos que
 desenham por cima ou por baixo da logo, cada um com o próprio slider (0 = desligado, custo zero),
 seletor da fonte, régua **faixa** e chip **drop**. Cada módulo fica num **cartão** próprio: quando o slider
 sai do 0, o cartão acende e os ajustes extras do módulo aparecem **dentro dele**, recuados e com um fio
@@ -431,6 +431,13 @@ os ajustes de **Quem toca a música** e os campos de cada ponto (aba Roteiro).
 | **Fractal** | Fractal de Julia mudando de forma devagar, com as cores do fundo e da logo, por baixo da logo. | **Velocidade**, **Forma** | Zoom |
 | **Hiperespaço** | Estrelas saindo do centro, por baixo da logo, que viram traços. Com "só no drop", o drop vira salto para o hiperespaço. | **Velocidade**, **Quantidade** | Acelera e estica os traços |
 | **Raios de luz** | Luz saindo de trás da logo, no formato dela. Não aparece com **Esconder a logo**. | **Comprimento** | Acende e estica os raios |
+| **Moiré** | Anéis que se cruzam e criam ondas de interferência, por baixo da logo. | **Densidade**, **Giro** | Acelera o giro |
+| **Negativo** | Inverte as cores numa rajada curta (120 ms). **Girar paleta** muda as cores do quadro todo a cada beat. | **Girar paleta** (−90° a 90° por beat) | **Disparo** da rajada |
+| **Mosaico** | O quadro quebra em blocos e volta liso aos poucos. | **Tamanho do bloco** | Tamanho dos blocos |
+| **Osciloscópio** | Linha de neon atravessando a tela, ondulando com o espectro da música (graves no meio), por trás da logo. | **Altura**, **Espessura** | Acende a linha |
+| **Inclinação 3D** | A imagem inteira vira uma tela inclinada em perspectiva, balançando a cada compasso; fora da tela, a borda é espelhada. | **Inclinação**, **Balanço** | Empurrão no kick |
+
+![Os dez efeitos novos do Psy Engine (0.3.21 e 0.3.22), cada um sozinho, logo depois de um kick](img/efeitos-novos.png)
 
 - **Qualidade do Psy Engine** (Baixa/Média/Alta) é ajuste da máquina, não da cena. Com **Ajuste
   automático** ligado, se o telão engasgar (p95 acima do **Teto do quadro (p95)**, de 12 a 40 ms,
@@ -441,7 +448,10 @@ os ajustes de **Quem toca a música** e os campos de cada ponto (aba Roteiro).
 - **Psy Engine: ligado/desligado** é um interruptor que pausa todos os módulos sem mexer nos
   valores das cenas. **PÂNICO** e **Reset** zeram todos os módulos.
 - O glitch respeita o limite de flashes: com ele ligado, no máximo 3 rajadas por segundo (6 com o
-  limite desligado).
+  limite desligado). O **Negativo** usa o mesmo limite e, com ele ligado, inverte no máximo 50% (a imagem
+  fica acinzentada na rajada em vez de virar o negativo inteiro). O **Moiré** também: com o limite, o
+  contraste e a densidade das listras ficam pela metade, porque listras fortes incomodam quem é
+  fotossensível mesmo sem piscar.
 
 Exemplos de cenas que já vêm prontas:
 
@@ -460,7 +470,7 @@ Exemplos de cenas que já vêm prontas:
 ### Camadas
 
 Cada módulo do Psy Engine, o rastro e o glitch são **camadas**: na aba Efeitos, a seção
-**Camadas** lista as doze na ordem em que são desenhadas (a de baixo da lista fica por cima).
+**Camadas** lista as dezessete na ordem em que são desenhadas (a de baixo da lista fica por cima).
 Em cada linha dá para ligar e desligar, escolher o **modo de mistura** e a **opacidade**, e
 mover com ▲▼. Os modos: **Normal** (a camada cobre o que está embaixo, custo zero), **Somar**
 (clareia: bom para partículas e mandala sobre o túnel), **Tela** (clareia mais suave) e
@@ -514,7 +524,7 @@ editor.
 Ao lado de vários ajustes há um seletor pequeno, em roxo. Ele escolhe **qual parte da música
 move aquele efeito**. Ele aparece em: **Pulso**, **Brilho (glow)** e **Aberração cromática** (aba
 Logo); **Zoom do fundo** e **Brilho do fundo** (aba Fundo); **Flash**, **Zoom do rastro**,
-**Tremor** e os onze módulos do **Psy Engine** (aba Efeitos).
+**Tremor** e os dezesseis módulos do **Psy Engine** (aba Efeitos).
 
 | Fonte | Reage a |
 |---|---|
@@ -563,7 +573,7 @@ limpa, e no drop os efeitos entram.
 **Como usar:**
 
 1. Nos sliders de efeito (Flash, Anéis, Espectros, Rastro, Strobe, Aberração, Tremor, Zoom e
-   Brilho do fundo, Opacidade da foto/vídeo e os onze módulos do Psy Engine) há um chip **drop**.
+   Brilho do fundo, Opacidade da foto/vídeo e os dezesseis módulos do Psy Engine) há um chip **drop**.
 2. Clique nele para ligar (fica rosa). Aquele efeito passa a sumir no breakdown e entrar no drop.
 3. No topo, ao lado das bolinhas do compasso, a pílula **DROP** acende quando o app ouve grave.
 
@@ -611,12 +621,13 @@ fazer. Resolva os vermelhos antes de abrir a pista.
 ### Segurança visual e os dois botões de emergência
 
 - **Limitar flashes a 3 por segundo** (aba Saída) vem **ligado**. Com ele, o strobe pula pulsos
-  para nunca passar de 3 por segundo e o flash de tela fica em no máximo 50%. É a referência
+  para nunca passar de 3 por segundo e o flash de tela fica em no máximo 50%. O glitch e o negativo
+  também ficam em 3 rajadas por segundo, e o moiré com metade do contraste. É a referência
   da WCAG 2.3.1 para fotossensibilidade. Não é laudo médico: avise na entrada quando usar strobe.
 - **BLACKOUT (B):** apaga o telão na hora, por cima de qualquer efeito, transição ou roteiro.
   Funciona até se a placa de vídeo travar, porque não depende do desenho.
 - **PÂNICO (P):** não apaga; **para o roteiro** e a macro em andamento, zera na hora strobe,
-  tremor, aberração, rastro, granulado, linhas de TV e os onze módulos do Psy Engine, baixa o flash e
+  tremor, aberração, rastro, granulado, linhas de TV e os dezesseis módulos do Psy Engine, baixa o flash e
   o brilho do fundo, limpa o Preview, desliga BLACKOUT e Só logo e religa o limite de flashes. Fica
   só a logo pulsando calma. Use quando algo sair do controle mas você não quer o telão preto.
 
