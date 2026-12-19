@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.3.23] - 2026-12-19
+
 ### Adicionado
 
 - **Organizar cenas** (abaixo dos pads): ‹ › mudam a cena de lugar, ✎ renomeia e ● grava o visual de agora na cena. Pontos de roteiro e cenas do mapa de automação vão junto com a cena.
