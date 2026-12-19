@@ -6,6 +6,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Organizar cenas** (abaixo dos pads): ‹ › mudam a cena de lugar, ✎ renomeia e ● grava o visual de agora na cena. Pontos de roteiro e cenas do mapa de automação vão junto com a cena.
+- **Camadas** mostra só os efeitos ligados (mais vídeo e efeitos da comunidade, quando postos como camada); **Mostrar todas** abre a lista inteira.
+
+### Corrigido
+
+- **Inclinação 3D**: os cantos do telão mostravam a borda espelhada como um ziguezague. Agora a imagem dá o zoom necessário para a tela inclinada cobrir o telão inteiro.
+
 ## [0.3.22] - 2026-12-19
 
 ### Adicionado

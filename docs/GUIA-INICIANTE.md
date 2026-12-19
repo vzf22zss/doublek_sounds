@@ -161,6 +161,8 @@ Nesse modo o app não ouve som nenhum: ele segue a música do deck master. Não 
 2. Suba alguns efeitos (aba **Efeitos**: flash, anéis, rastro) e grave outra: "Pesada".
 3. Faça uma terceira bem forte, com túnel ou caleidoscópio (seção Psy Engine): "Drop".
 4. No show, chame com as teclas **1**, **2** e **3**. A troca entra no beat, com crossfade.
+5. Quer mudar a ordem? **Organizar cenas** (abaixo dos pads): ‹ › mudam de lugar, ✎ renomeia e ●
+   grava o visual de agora na cena. **Pronto** para voltar.
 
 ### Passo 6 — Conferir tudo (1 min)
 

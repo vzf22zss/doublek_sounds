@@ -124,7 +124,7 @@ sozinho, nunca com o telão aberto). Passo a passo: [Guia completo §2](docs/TUT
 | G / Shift+G | roteiro: tocar ou GO / parar |
 | R | roteiro: comparar com roteiro × só o som |
 
-Shift+clique numa cena grava o visual atual nela. Knobs: arrastar (Shift = fino), roda do
+Shift+clique numa cena grava o visual atual nela; **Organizar cenas** muda a ordem, renomeia e grava. Knobs: arrastar (Shift = fino), roda do
 mouse, duplo clique = padrão. Lista completa: [Guia completo §18](docs/TUTORIAL.md#18-atalhos-do-teclado).
 
 ## Para desenvolvedores

@@ -435,7 +435,7 @@ os ajustes de **Quem toca a música** e os campos de cada ponto (aba Roteiro).
 | **Negativo** | Inverte as cores numa rajada curta (120 ms). **Girar paleta** muda as cores do quadro todo a cada beat. | **Girar paleta** (−90° a 90° por beat) | **Disparo** da rajada |
 | **Mosaico** | O quadro quebra em blocos e volta liso aos poucos. | **Tamanho do bloco** | Tamanho dos blocos |
 | **Osciloscópio** | Linha de neon atravessando a tela, ondulando com o espectro da música (graves no meio), por trás da logo. | **Altura**, **Espessura** | Acende a linha |
-| **Inclinação 3D** | A imagem inteira vira uma tela inclinada em perspectiva, balançando a cada compasso; fora da tela, a borda é espelhada. | **Inclinação**, **Balanço** | Empurrão no kick |
+| **Inclinação 3D** | A imagem inteira vira uma tela inclinada em perspectiva, balançando a cada compasso; a imagem dá um zoom só o bastante para a tela inclinada cobrir o telão inteiro, sem borda nos cantos. | **Inclinação**, **Balanço** | Empurrão no kick |
 
 ![Os dez efeitos novos do Psy Engine (0.3.21 e 0.3.22), cada um sozinho, logo depois de um kick](img/efeitos-novos.png)
 
@@ -470,8 +470,10 @@ Exemplos de cenas que já vêm prontas:
 ### Camadas
 
 Cada módulo do Psy Engine, o rastro e o glitch são **camadas**: na aba Efeitos, a seção
-**Camadas** lista as dezessete na ordem em que são desenhadas (a de baixo da lista fica por cima).
-Em cada linha dá para ligar e desligar, escolher o **modo de mistura** e a **opacidade**, e
+**Camadas** mostra, na ordem em que são desenhadas (a de baixo da lista fica por cima), só os
+efeitos **ligados** (intensidade acima de 0), mais o vídeo e os efeitos da comunidade se você os pôs
+como camada. Marque **Mostrar todas** para ver as dezessete. Na lista enxuta, ▲▼ e arrastar trocam
+com a vizinha que aparece. Em cada linha dá para ligar e desligar, escolher o **modo de mistura** e a **opacidade**, e
 mover com ▲▼. Os modos: **Normal** (a camada cobre o que está embaixo, custo zero), **Somar**
 (clareia: bom para partículas e mandala sobre o túnel), **Tela** (clareia mais suave) e
 **Multiplicar** (escurece: o túnel a 60 % em Multiplicar vira uma textura escura sobre a logo).
@@ -708,8 +710,15 @@ Uma **cena** é uma "foto" de todo o visual: cores, efeitos e fundo. São 8 posi
 |---|---|
 | **Chamar** uma cena | Clique no pad, ou as teclas **1** a **8**. |
 | **Gravar** o visual atual | Clique num pad vazio (**+ gravar**), ou **Shift + clique** num pad cheio (grava por cima). |
-| **Renomear** | Duplo clique no pad. |
+| **Renomear** | Duplo clique no pad, ou ✎ em **Organizar cenas**. |
+| **Mudar de lugar** | **Organizar cenas** (abaixo dos pads): ‹ e › trocam a cena com o pad vizinho (vazio também). |
 | **Transição** | *corte* (na hora) ou 1/2/4/8 beats de crossfade. |
+
+**Organizar cenas** troca os pads por ferramentas: **‹ ›** mudam a cena de lugar, **✎** renomeia
+e **●** grava o visual de agora nela (pergunta antes se o pad já tem cena; o nome fica). Nesse modo,
+clicar no pad não chama a cena. **Pronto** volta ao normal. Pontos de roteiro e as cenas do mapa de
+automação que usavam a cena vão junto para o novo pad. O MIDI e as teclas 1–8 continuam presos à
+posição: o botão 1 do controlador chama o que estiver no pad 1.
 
 O crossfade **começa no próximo beat** e dura o número de beats escolhido. Assim, a troca de
 visual entra na música, não fora dela. A barrinha rosa embaixo do pad mostra o progresso.

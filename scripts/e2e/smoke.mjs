@@ -12,7 +12,7 @@ import path from 'node:path';
 import { APP_DATA, appDataFiles, freeTcpPort, freeUdpPort, launchApp, launchEdge, REPO, results, until, wait, within } from './lib.mjs';
 import { media } from './media.mjs';
 
-const BLOCKS = ['resposta', 'spout', 'diario', 'fx', 'video', 'gravacao', 'osc', 'celular', 'rekordbox'];
+const BLOCKS = ['resposta', 'cenas', 'spout', 'diario', 'fx', 'video', 'gravacao', 'osc', 'celular', 'rekordbox'];
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const only = arg('only') ? new Set(arg('only').split(',')) : new Set(BLOCKS);
 for (const b of only) if (!BLOCKS.includes(b)) { console.error(`bloco desconhecido: ${b} (use ${BLOCKS.join(', ')})`); process.exit(2); }
@@ -149,6 +149,39 @@ async function session(current, M) {
     const progs = await c.evaluate(() => window.__progs);
     R.ok('resposta', 'mudar um ajuste não recria o renderer do PREVIEW (0 programas WebGL novos em 10 mudanças)', progs === 0, `${progs} createProgram`);
     R.ok('resposta', 'janela de controle responde em < 1 s depois de 10 mudanças de ajuste', ms < 1000, `${ms} ms`);
+  });
+
+  // ---------- cenas e camadas (2026-12-19): Organizar cenas move/renomeia/grava; Camadas mostra só os efeitos ligados ----------
+  await block('cenas', async () => {
+    await tab('Efeitos');
+    const rows = () => c.evaluate(() => [...document.querySelectorAll('.layer .name')].map((n) => n.textContent.trim()));
+    const setRange = (label, v) => c.evaluate((label, v) => { const i = document.querySelector(`input[type=range][aria-label="${label}"]`); if (!i) return false; i.value = String(v); i.dispatchEvent(new Event('input', { bubbles: true })); return true; }, label, v);
+    const r0 = await rows();
+    R.ok('cenas', 'Camadas: sem efeito ligado, a lista fica vazia', r0.length === 0, r0.join(' | ') || 'vazia');
+    await setRange('Hiperespaço', 0.5); await setRange('Inclinação 3D', 0.3); await wait(300);
+    const r1 = await rows();
+    R.ok('cenas', 'Camadas: ligar Hiperespaço e Inclinação 3D = só as duas na lista', r1.join('|') === 'Hiperespaço|Inclinação 3D', r1.join(' | '));
+    await c.evaluate(() => document.querySelector('button[aria-label="Subir Inclinação 3D"]')?.click()); await wait(300);
+    const r2 = await rows();
+    R.ok('cenas', 'Camadas: ▲ troca com a vizinha visível', r2.join('|') === 'Inclinação 3D|Hiperespaço', r2.join(' | '));
+    await c.evaluate(() => [...document.querySelectorAll('label.check')].find((x) => /Mostrar todas/.test(x.textContent))?.querySelector('input').click()); await wait(300);
+    const r3 = await rows();
+    R.ok('cenas', 'Mostrar todas: as 17 camadas, Inclinação logo antes do Hiperespaço', r3.length === 17 && r3.indexOf('Inclinação 3D') === r3.indexOf('Hiperespaço') - 1, `${r3.length}: ${r3.join(' | ')}`);
+
+    const pads = () => c.evaluate(() => [...document.querySelectorAll('.pads .pad span')].map((s) => s.textContent.trim()));
+    const p0 = await pads();
+    R.ok('cenas', 'botão "Organizar cenas" existe', await click('Organizar cenas', true));
+    await c.evaluate(() => document.querySelector('button[aria-label="Mover cena 1 para a direita"]')?.click()); await wait(300);
+    const p1 = await pads();
+    R.ok('cenas', 'Organizar: › troca o pad 1 com o 2', p1[0] === p0[1] && p1[1] === p0[0], `${p0.slice(0, 2).join(', ')} → ${p1.slice(0, 2).join(', ')}`);
+    await c.evaluate(() => document.querySelector('button[aria-label="Renomear cena 1"]')?.click()); await wait(300);
+    await c.evaluate(() => { const i = document.querySelector('input[aria-label="Nome da cena 1"]'); i.value = 'Abertura'; i.dispatchEvent(new Event('input', { bubbles: true })); i.blur(); }); await wait(300);
+    await c.evaluate(() => document.querySelector('button[aria-label="Gravar cena 3"]')?.click()); await wait(500); // pede confirmação; o smoke aceita
+    await click('Pronto', true); await wait(500);
+    const saved = await c.evaluate(() => JSON.parse(localStorage.getItem('doublek.banks')).data.banks[0].scenes);
+    const names = saved.map((x) => x?.name ?? '');
+    R.ok('cenas', 'nova ordem e nome gravados', names[0] === 'Abertura' && names[1] === p0[0], names.join(' | '));
+    R.ok('cenas', '● grava o visual de agora na cena 3', saved[2]?.look?.stars === 0.5 && saved[2]?.look?.tilt === 0.3, JSON.stringify({ stars: saved[2]?.look?.stars, tilt: saved[2]?.look?.tilt }));
   });
 
   // ---------- Spout ----------

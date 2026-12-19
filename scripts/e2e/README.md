@@ -18,7 +18,7 @@ node scripts/e2e/smoke.mjs --only=celular,osc    # só alguns blocos
 node scripts/e2e/smoke.mjs --exe=..\outro-worktree\src-tauri\target\release\doublek-visuals.exe --out=C:\temp\smoke
 ```
 
-- Blocos: `resposta`, `spout`, `diario`, `fx`, `video`, `gravacao`, `osc`, `celular`. Em cada bloco, o console do controle e do telão (CSP) é conferido, e o telão é fechado no fim.
+- Blocos: `resposta`, `cenas`, `spout`, `diario`, `fx`, `video`, `gravacao`, `osc`, `celular`. Em cada bloco, o console do controle e do telão (CSP) é conferido, e o telão é fechado no fim.
 - Saída: a tabela no terminal, `smoke-table.md`, `smoke-result.json` e as capturas, em `--out` (padrão `%TEMP%\doublek-e2e-out`). O código de saída é 0 se nada falhou.
 - `SHOTS=1` também salva em `--out` as capturas do celular para a documentação (`celular-retrato.png`, `celular-efeitos.png` e `celular-paisagem.png`, com a cena 2 acesa).
 - `node scripts/e2e/media.mjs` só gera a mídia de teste (cache em `%TEMP%\doublek-e2e-media`). O smoke também a gera sozinho quando falta.
@@ -38,6 +38,7 @@ node scripts/e2e/smoke.mjs --exe=..\outro-worktree\src-tauri\target\release\doub
 | Bloco | Prova | NÃO VERIFICADO |
 |---|---|---|
 | `resposta` | Mudar um ajuste (10× o slider Pulso) **não recria o renderer do PREVIEW** (0 `createProgram` novos) e a janela de controle responde em < 1 s. É a regressão do achado de 2026-11-02: cada mudança de `vs` recriava o PREVIEW, com cerca de 250 ms de compilação de shader por mudança | — |
+| `cenas` | **Camadas** sem efeito ligado fica vazia; ligar Hiperespaço e Inclinação 3D mostra só as duas; ▲ troca com a vizinha visível; **Mostrar todas** dá as 17. **Organizar cenas**: › troca o pad 1 com o 2, ✎ renomeia, ● grava o visual de agora; ordem, nome e look ficam em `doublek.banks` | arrastar com o mouse de verdade |
 | `spout` | Ligar sem telão dá mensagem. Com o telão, o status mostra "W×H · fps · quadros" subindo. Trocar o telão de monitor mantém o envio com o mesmo nome. Desligar funciona. O nome fica em `doublek.settings` | receptor Spout real (Resolume) |
 | `diario` | "Gravar análise" → M 2× → Parar gera um `.jsonl` com amostras e as 2 marcas, e o `replay` imprime o resumo | precisão da detecção com música real |
 | `fx` | Os 2 exemplos de `docs/examples/fx` importados viram camadas que **compilam e desenham no telão**: os programas `uP[` são contados por instrumentação do WebGL do telão. O MIDI learn da opacidade arma o alvo. O modo seguro zera os efeitos, e sair dele os traz de volta | controlador MIDI físico; GPUs diferentes |

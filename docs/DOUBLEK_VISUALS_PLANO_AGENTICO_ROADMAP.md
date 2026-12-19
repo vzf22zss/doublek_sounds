@@ -755,6 +755,7 @@ Audio Engine (Rust) ──► Music Features ──► Show Engine / Dispatcher
 - [x] **DK-158** Raios de luz (só o trecho do caminho que cruza a logo, mipmap 3: 22 → 7,6 ms em Alta). — 2026-12-18, `feat/efeitos-onda-b`. Mesma prova do DK-151.
 - [x] **DK-159** Mosaico. — 2026-12-19. Mesma prova do DK-153.
 - [x] **DK-160** Osciloscópio pelas 64 bandas do espectro, atrás da logo (sem mudar o Rust). — 2026-12-19. Mesma prova do DK-153.
+- [x] **Pós-0.3.22 (relato do telão, 2026-12-19)**: Inclinação 3D com zoom de cobertura (`tiltCover`, sem borda espelhada nos cantos; `tilt-cover.check` em grade 21×21, que falha sem o zoom); **Organizar cenas** (‹ › ✎ ●, `swapScenes`/`swapIndex` em banks.check, roteiro e automação seguem a cena); **Camadas** só com os efeitos ligados (`layerInUse` em layers.check, "Mostrar todas"). Prova: base visual 34/34, smoke `cenas` 9/9 no exe (+ resposta e fx), checks e typecheck verdes. GPU do datashow: NÃO VERIFICADO.
 - [x] **Esconder a logo** (pedido do mantenedor no meio da onda A): `hideLogo` na aba Logo, no celular e no OSC; entra nas cenas. O telão recebe uma textura transparente no lugar da logo (assetSync), a cena não muda. Base visual 34/34 igual; caso `opcao:hideLogo` conferido.
 
 **Gate de cada módulo posterior:** executar critérios próprios + DoD global; não trocar estabilidade por quantidade de recursos.
