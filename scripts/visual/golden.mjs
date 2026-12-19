@@ -7,6 +7,8 @@
 //   sem --write: compara com baseline.json (código 1 se algum caso de lá mudou; casos novos só aparecem na lista)
 //   --write:     grava baseline.json (só faça isso a partir da main, antes de mexer em efeito)
 //   --out:       também salva o PNG de cada caso (para olhar um efeito novo)
+//   --gpu:       usa a placa de vídeo (ANGLE/D3D11, como o WebView2) em vez do swiftshader: só confere que todo
+//                shader compila e desenha sem erro; não compara hash
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -17,7 +19,7 @@ import { puppeteer, EDGE } from '../e2e/lib.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const BASE = path.join(ROOT, 'scripts/visual/baseline.json');
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}`))?.split('=')[1] ?? (process.argv.includes(`--${k}`) ? '' : undefined);
-const write = arg('write') !== undefined, out = arg('out');
+const write = arg('write') !== undefined, out = arg('out'), gpu = arg('gpu') !== undefined;
 
 // Casos extras além das cenas e presets: cada módulo sozinho (os efeitos novos entram AQUI, no fim)
 const SOLO = {
@@ -36,12 +38,13 @@ await vite.listen();
 const dir = fs.mkdtempSync(path.join(process.env.TEMP ?? '/tmp', 'doublek-golden-'));
 const browser = await puppeteer().launch({
   executablePath: EDGE, headless: true, userDataDir: dir,
-  args: ['--no-first-run', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--force-device-scale-factor=1'],
+  args: ['--no-first-run', '--force-device-scale-factor=1', ...(gpu ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])],
 });
 let code = 0;
 try {
   const page = await browser.newPage();
-  page.on('pageerror', (e) => console.error('página:', e.message));
+  page.on('pageerror', (e) => { console.error('página:', e.message); code = 1; });
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.location()?.url ?? '')) { console.error('console:', m.text(), m.location()?.url ?? ''); code = 1; } }); // shader que não compila cai aqui
   await page.goto(`http://localhost:${port}/src/lib/types.ts`); // qualquer arquivo servido com 200: só para ter a origem do vite
   const res = await page.evaluate(async (SOLO, png) => {
     const { Renderer } = await import('/src/render/renderer.ts');
@@ -97,7 +100,9 @@ try {
     for (const [k, { png }] of Object.entries(res)) fs.writeFileSync(path.join(out, k.replace(/[^\w.-]+/g, '_') + '.png'), Buffer.from(png.split(',')[1], 'base64'));
   }
   const hashes = Object.fromEntries(Object.entries(res).map(([k, x]) => [k, x.hash]));
-  if (write) {
+  if (gpu) {
+    console.log(`--gpu: ${Object.keys(hashes).length} casos desenhados na placa de vídeo (hash não se compara fora do swiftshader)`);
+  } else if (write) {
     fs.writeFileSync(BASE, JSON.stringify(hashes, null, 2) + '\n');
     console.log(`baseline.json gravado: ${Object.keys(hashes).length} casos`);
   } else {
