@@ -19,6 +19,11 @@
 //   fractal        1                        24/48/96 iterações de Julia              12 / 12 / 15 (medido)
 //   hiperespaço    1                        3/4/6 camadas × 3 hashes                 13 / 14 / 24 (medido)
 //   raios de luz   2 + 6/10/16 (mipmap 3)   só no trecho do caminho que cruza a logo 15 / 22 / 30 (medido)
+//   moiré          1                        2 senos                                  10 / 10 / 10 (medido)
+//   negativo       1 (só na rajada ou com giro de paleta)                            8 / 8 / 8 (medido)
+//   mosaico        1 (só com bloco ≥ 1,5 px)                                         9 / 9 / 9 (medido)
+//   osciloscópio   2 (quadro + logo)        64 bandas em uniform                     12 / 12 / 12 (medido)
+//   inclinação 3D  1                        1 interseção raio-plano                  8 / 8 / 8 (medido)
 //   (medido = ms acima da base em 1080p, GPU do PC de desenvolvimento, convertido pela escala do orgânico)
 //   + mistura      2 por camada não-normal ou translúcida (1 passe; 2 alvos do compositor, criados uma vez)
 //
@@ -51,6 +56,11 @@ import { EchoEffect } from './effects/echo';
 import { FractalEffect } from './effects/fractal';
 import { StarsEffect } from './effects/stars';
 import { RaysEffect } from './effects/rays';
+import { MoireEffect } from './effects/moire';
+import { InvertEffect } from './effects/invert';
+import { MosaicEffect } from './effects/mosaic';
+import { ScopeEffect } from './effects/scope';
+import { TiltEffect } from './effects/tilt';
 import { KaleidoEffect } from './effects/kaleido';
 import { OrganicEffect } from './effects/organic';
 import { ParticlesEffect } from './effects/particles';
@@ -139,6 +149,7 @@ export class Renderer {
       new FeedbackEffect(), new GlitchEffect(), new VideoEffect(), new PostEffect(), // vídeo: só com a camada `video` (DK-063)
       new LasersEffect(), new EchoEffect(), // efeitos novos (DK-155/156); a ordem de desenho vem das camadas
       new FractalEffect(), new StarsEffect(), new RaysEffect(), // DK-151/152/158
+      new MoireEffect(), new InvertEffect(), new MosaicEffect(), new ScopeEffect(), new TiltEffect(), // DK-153/154/159/160/157
     ];
     for (const e of this.effects) this.guard(e, () => e.init(gl, h));
     this.byId = new Map(this.effects.map((e) => [e.id, e]));

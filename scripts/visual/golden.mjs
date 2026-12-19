@@ -29,6 +29,8 @@ const SOLO = {
   'solo:lasers': { lasers: 0.9 }, 'solo:echo': { echo: 0.9 }, // DK-155/156
   'opcao:hideLogo': { hideLogo: true, bgGrad: true, fxRings: 0 },
   'solo:fractal': { fractal: 0.9 }, 'solo:stars': { stars: 0.9 }, 'solo:rays': { rays: 0.9 }, // DK-151/152/158
+  'solo:moire': { moire: 0.9 }, 'solo:invert': { invert: 0.9, invertHue: 30 }, 'solo:mosaic': { mosaic: 0.9 }, // DK-153/154/159
+  'solo:scope': { scope: 0.9 }, 'solo:tilt': { tilt: 0.9 }, // DK-160/157
 };
 
 const freePort = () => new Promise((ok) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => ok(p)); }); });

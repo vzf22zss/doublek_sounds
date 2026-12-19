@@ -14,11 +14,13 @@ export const RANGES: Record<string, [number, number]> = { Psy: [135, 150], 'Dark
 export type Pause = keyof typeof PAUSES;
 export type ModTarget = 'amount' | 'glow' | 'chroma' | 'bgPulse' | 'bgFlash' | 'fxFlash' | 'fxShake' | 'trailZoom' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch'
   | 'lasers' | 'echo' // DK-155/156
-  | 'fractal' | 'stars' | 'rays'; // DK-151/152/158
+  | 'fractal' | 'stars' | 'rays' // DK-151/152/158
+  | 'moire' | 'invert' | 'mosaic' | 'scope' | 'tilt'; // DK-153/154/159/160/157
 // Efeitos que podem ficar "só no drop": somem no breakdown sem grave e entram quando o grave volta.
 export type DropTarget = 'fxFlash' | 'fxRings' | 'fxBars' | 'fxRadial' | 'trail' | 'strobe' | 'chroma' | 'fxShake' | 'bgPulse' | 'bgFlash' | 'bgMedia' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch'
   | 'lasers' | 'echo' // DK-155/156
-  | 'fractal' | 'stars' | 'rays'; // DK-151/152/158
+  | 'fractal' | 'stars' | 'rays' // DK-151/152/158
+  | 'moire' | 'invert' | 'mosaic' | 'scope' | 'tilt'; // DK-153/154/159/160/157
 
 export const VISUAL = {
   // logo
@@ -37,6 +39,7 @@ export const VISUAL = {
     kaleido: 'lfo', tunnel: 'bass', mandala: 'kick', particles: 'kick', organic: 'sub', glitch: 'kick',
     lasers: 'kick', echo: 'kick', // DK-155/156
     fractal: 'bass', stars: 'kick', rays: 'kick', // DK-151/152/158
+    moire: 'lfo', invert: 'kick', mosaic: 'kick', scope: 'mid', tilt: 'kick', // DK-153/154/159/160/157
   } as Record<ModTarget, Source>,
   // régua: [mín, máx] do nível da fonte; abaixo do mínimo o efeito fica parado, no máximo chega a 100%.
   // Sem entrada = [0, 1] (a fonte passa direto, como antes).
@@ -47,6 +50,7 @@ export const VISUAL = {
     kaleido: false, tunnel: false, mandala: false, particles: false, organic: false, glitch: false,
     lasers: false, echo: false, // DK-155/156
     fractal: false, stars: false, rays: false, // DK-151/152/158
+    moire: false, invert: false, mosaic: false, scope: false, tilt: false, // DK-153/154/159/160/157
   } as Record<DropTarget, boolean>,
   dropFade: 1, // beats para os efeitos "só no drop" entrarem/saírem
   // fundo
@@ -70,6 +74,11 @@ export const VISUAL = {
   fractal: 0, fractalSpeed: 0.5, fractalShape: 0.3, // DK-151: Julia em metamorfose (por baixo da logo)
   stars: 0, starsSpeed: 0.6, starsDensity: 0.5, // DK-152: hiperespaço (por baixo da logo)
   rays: 0, raysLength: 0.5, // DK-158: raios de luz saindo da logo
+  moire: 0, moireLines: 0.4, moireSpin: 0.3, // DK-153: moiré (teto com safeFlash em safety.ts)
+  invert: 0, invertHue: 0, // DK-154: negativo em rajada (limitador do glitch) + giro da paleta em °/beat
+  mosaic: 0, mosaicSize: 0.4, // DK-159: mosaico
+  scope: 0, scopeHeight: 0.5, scopeWidth: 0.3, // DK-160: osciloscópio pelo espectro
+  tilt: 0, tiltAngle: 0.4, tiltSway: 0.5, // DK-157: inclinação 3D do quadro todo
   // DK-051/053: ordem, liga/desliga, opacidade e mistura de cada camada; entra nas cenas (sanitizeLayers valida).
   // No crossfade de cenas a lista troca inteira em t = 0,5, como os outros objetos (ver `blend`).
   layers: defaultLayers(),

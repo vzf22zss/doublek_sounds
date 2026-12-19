@@ -209,6 +209,64 @@
     </div>
   {/if}
 </div>
+
+<div class="psy" class:on={vs.moire > 0}>
+  <Slider label="Moiré" bind:value={vs.moire} learn="moire" bind:mod={vs.mod.moire} bind:range={vs.range.moire} bind:drop={vs.drop.moire} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.moire > 0}
+    <div class="sub">
+      {#if ms('moire')}<small class="cost">{ms('moire')}</small>{/if}
+      <Slider label="Densidade" bind:value={vs.moireLines} learn="moireLines" min={0} max={1} step={0.01} def={VISUAL.moireLines} fmt={f2} />
+      <Slider label="Giro" bind:value={vs.moireSpin} learn="moireSpin" min={-1} max={1} step={0.01} def={VISUAL.moireSpin} fmt={f2} />
+      <p class="keys">Anéis que se cruzam e criam ondas de interferência, por baixo da logo. A fonte escolhida acelera o giro. {vs.safeFlash ? 'Com o limite de flashes, contraste e densidade ficam pela metade: listras fortes incomodam quem é fotossensível.' : '⚠ Limite de flashes desligado: listras de contraste cheio podem incomodar quem é fotossensível.'}</p>
+    </div>
+  {/if}
+</div>
+
+<div class="psy" class:on={vs.invert > 0}>
+  <Slider label="Negativo" bind:value={vs.invert} learn="invert" bind:mod={vs.mod.invert} bind:range={vs.range.invert} bind:drop={vs.drop.invert} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.invert > 0}
+    <div class="sub">
+      {#if ms('invert')}<small class="cost">{ms('invert')}</small>{/if}
+      <Slider label="Girar paleta" bind:value={vs.invertHue} learn="invertHue" min={-90} max={90} step={1} def={VISUAL.invertHue} fmt={(v) => Math.round(v) + '°/beat'} />
+      <p class="keys">Inverte as cores numa rajada curta quando a fonte bate: no máximo {vs.safeFlash ? 3 : 6} por segundo{vs.safeFlash ? ', com intensidade até 50%' : ' (limite de flashes desligado)'}. Girar paleta muda as cores do quadro todo a cada beat.</p>
+    </div>
+  {/if}
+</div>
+
+<div class="psy" class:on={vs.mosaic > 0}>
+  <Slider label="Mosaico" bind:value={vs.mosaic} learn="mosaic" bind:mod={vs.mod.mosaic} bind:range={vs.range.mosaic} bind:drop={vs.drop.mosaic} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.mosaic > 0}
+    <div class="sub">
+      {#if ms('mosaic')}<small class="cost">{ms('mosaic')}</small>{/if}
+      <Slider label="Tamanho do bloco" bind:value={vs.mosaicSize} learn="mosaicSize" min={0} max={1} step={0.01} def={VISUAL.mosaicSize} fmt={f2} />
+      <p class="keys">O quadro quebra em blocos quando a fonte bate e volta liso aos poucos.</p>
+    </div>
+  {/if}
+</div>
+
+<div class="psy" class:on={vs.scope > 0}>
+  <Slider label="Osciloscópio" bind:value={vs.scope} learn="scope" bind:mod={vs.mod.scope} bind:range={vs.range.scope} bind:drop={vs.drop.scope} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.scope > 0}
+    <div class="sub">
+      {#if ms('scope')}<small class="cost">{ms('scope')}</small>{/if}
+      <Slider label="Altura" bind:value={vs.scopeHeight} learn="scopeHeight" min={0} max={1} step={0.01} def={VISUAL.scopeHeight} fmt={f2} />
+      <Slider label="Espessura" bind:value={vs.scopeWidth} learn="scopeWidth" min={0} max={1} step={0.01} def={VISUAL.scopeWidth} fmt={f2} />
+      <p class="keys">Linha de neon atravessando a tela, ondulando com o espectro da música (graves no meio). Passa por trás da logo. A fonte escolhida acende a linha.</p>
+    </div>
+  {/if}
+</div>
+
+<div class="psy" class:on={vs.tilt > 0}>
+  <Slider label="Inclinação 3D" bind:value={vs.tilt} learn="tilt" bind:mod={vs.mod.tilt} bind:range={vs.range.tilt} bind:drop={vs.drop.tilt} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.tilt > 0}
+    <div class="sub">
+      {#if ms('tilt')}<small class="cost">{ms('tilt')}</small>{/if}
+      <Slider label="Inclinação" bind:value={vs.tiltAngle} learn="tiltAngle" min={0} max={1} step={0.01} def={VISUAL.tiltAngle} fmt={f2} />
+      <Slider label="Balanço" bind:value={vs.tiltSway} learn="tiltSway" min={0} max={1} step={0.01} def={VISUAL.tiltSway} fmt={f2} />
+      <p class="keys">A imagem inteira vira uma tela inclinada em 3D, balançando a cada compasso; o kick empurra. Fora da tela, a borda é espelhada.</p>
+    </div>
+  {/if}
+</div>
 </div>
 
 <span class="lbl">Qualidade do Psy Engine</span>

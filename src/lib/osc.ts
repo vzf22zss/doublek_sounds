@@ -32,6 +32,9 @@ export const OSC_PARAMS: Record<string, [number, number, number]> = {
   echo: [0, 1, 0.01], echoCopies: [2, 6, 1], echoSpread: [0, 1, 0.01],
   fractal: [0, 1, 0.01], fractalSpeed: [0, 2, 0.01], fractalShape: [0, 1, 0.01],
   stars: [0, 1, 0.01], starsSpeed: [0, 2, 0.01], starsDensity: [0, 1, 0.01], rays: [0, 1, 0.01], raysLength: [0, 1, 0.01],
+  moire: [0, 1, 0.01], moireLines: [0, 1, 0.01], moireSpin: [-1, 1, 0.01], invert: [0, 1, 0.01], invertHue: [-90, 90, 1],
+  mosaic: [0, 1, 0.01], mosaicSize: [0, 1, 0.01], scope: [0, 1, 0.01], scopeHeight: [0, 1, 0.01], scopeWidth: [0, 1, 0.01],
+  tilt: [0, 1, 0.01], tiltAngle: [0, 1, 0.01], tiltSway: [0, 1, 0.01],
 };
 
 const num = (a?: OscArg) => (a?.t === 'i' || a?.t === 'f') && typeof a.v === 'number' && Number.isFinite(a.v) ? a.v : undefined;

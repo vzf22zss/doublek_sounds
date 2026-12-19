@@ -8,6 +8,7 @@ export const QUALITY = ['Baixa', 'Média', 'Alta'];
 export const NAMES: Record<string, string> = {
   organic: 'Orgânico', tunnel: 'Túnel', particles: 'Partículas', mandala: 'Mandala', kaleido: 'Caleidoscópio', glitch: 'Glitch',
   lasers: 'Lasers', echo: 'Eco da logo', fractal: 'Fractal', stars: 'Hiperespaço', rays: 'Raios de luz',
+  moire: 'Moiré', invert: 'Negativo', mosaic: 'Mosaico', scope: 'Osciloscópio', tilt: 'Inclinação 3D',
 };
 
 /** Custo relativo estimado por pixel (baixa, média, alta), para escolher o mais caro quando não há timer de GPU.
@@ -16,6 +17,7 @@ export const ESTIMATE: Record<string, [number, number, number]> = {
   organic: [25, 37, 49], particles: [9, 17, 33], mandala: [4, 6, 9], tunnel: [3, 4, 6], kaleido: [2, 3, 5], glitch: [4, 4, 4],
   // efeitos novos: medidos em 1080p (2026-12-18, ms acima da base) e passados para esta escala pelo orgânico (~4 por ms)
   lasers: [8, 8, 8], echo: [16, 17, 20], fractal: [12, 12, 15], stars: [13, 14, 24], rays: [15, 22, 30],
+  moire: [10, 10, 10], invert: [8, 8, 8], mosaic: [9, 9, 9], scope: [12, 12, 12], tilt: [8, 8, 8], // 1,3–3,3 ms, sem laço
 };
 
 export type BudgetState = { drop: number; off: string[]; over: number; last: number; lastUp: number; wait: number };

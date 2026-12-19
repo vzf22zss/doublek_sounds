@@ -158,8 +158,9 @@ assert.equal(jumped(10, 10.1), false);
 // e o que já existia fica como estava
 {
   const old: any = structuredClone(VISUAL);
-  const NEW = ['lasers', 'echo', 'fractal', 'stars', 'rays']; // ondas A e B
-  for (const k of [...NEW, 'lasersN', 'lasersSweep', 'echoCopies', 'echoSpread', 'fractalSpeed', 'fractalShape', 'starsSpeed', 'starsDensity', 'raysLength']) delete old[k];
+  const NEW = ['lasers', 'echo', 'fractal', 'stars', 'rays', 'moire', 'invert', 'mosaic', 'scope', 'tilt']; // ondas A–D
+  for (const k of [...NEW, 'lasersN', 'lasersSweep', 'echoCopies', 'echoSpread', 'fractalSpeed', 'fractalShape', 'starsSpeed', 'starsDensity', 'raysLength',
+    'moireLines', 'moireSpin', 'invertHue', 'mosaicSize', 'scopeHeight', 'scopeWidth', 'tiltAngle', 'tiltSway']) delete old[k];
   for (const k of NEW) { delete old.mod[k]; delete old.drop[k]; }
   old.layers = old.layers.filter((l: { id: string }) => !NEW.includes(l.id));
   old.kaleido = 0.7; old.mod.kaleido = 'bass';

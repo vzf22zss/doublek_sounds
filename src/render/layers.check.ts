@@ -64,7 +64,7 @@ const ids = (l: { id: string }[]) => l.map((x) => x.id).join(',');
 const D = defaultLayers();
 
 // padrão = a ordem de hoje, tudo ligado, normal, opacidade 1, sem passe extra
-assert.equal(ids(D), 'organic,tunnel,particles,mandala,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays'); // efeitos novos no fim (ondas A e B)
+assert.equal(ids(D), 'organic,tunnel,particles,mandala,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays,moire,invert,mosaic,scope,tilt'); // efeitos novos no fim (ondas A e B)
 assert.ok(D.every((l, i) => l.order === i && l.enabled && l.opacity === 1 && l.blend === 'normal' && !needsCompose(l)));
 assert.equal(D.find((l) => l.id === 'feedback')!.type, 'overlay');
 assert.equal(D.find((l) => l.id === 'kaleido')!.type, 'psy:kaleido');
@@ -80,10 +80,10 @@ for (const raw of [undefined, null, 42, 'x', {}, { 0: D[0] }, []]) assert.deepEq
     { id: 'glitch', order: 0 }, { id: 'evil', order: 1 }, { id: 'glitch', order: 2, blend: 'add' },
     { id: 'tunnel', order: 3, type: 'bg' }, 7, null,
   ]);
-  assert.equal(ids(l), 'glitch,tunnel,organic,particles,mandala,kaleido,feedback,lasers,echo,fractal,stars,rays');
+  assert.equal(ids(l), 'glitch,tunnel,organic,particles,mandala,kaleido,feedback,lasers,echo,fractal,stars,rays,moire,invert,mosaic,scope,tilt');
   assert.equal(l[0].blend, 'normal', 'vale o 1º glitch');
   assert.equal(l[1].type, 'psy:tunnel');
-  assert.deepEqual(l.map((x) => x.order), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(l.map((x) => x.order), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
 }
 
 // valores limitados
@@ -97,8 +97,8 @@ for (const raw of [undefined, null, 42, 'x', {}, { 0: D[0] }, []]) assert.deepEq
 assert.equal(ids(sanitizeLayers([{ id: 'kaleido', order: 1 }, { id: 'organic', order: 1 }])).slice(0, 16), 'kaleido,organic,');
 
 // mover: troca vizinhos; nas pontas não faz nada
-assert.equal(ids(moveLayer(D, 'tunnel', -1)), 'tunnel,organic,particles,mandala,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays');
-assert.equal(ids(moveLayer(D, 'feedback', 1)), 'organic,tunnel,particles,mandala,kaleido,glitch,feedback,lasers,echo,fractal,stars,rays');
+assert.equal(ids(moveLayer(D, 'tunnel', -1)), 'tunnel,organic,particles,mandala,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays,moire,invert,mosaic,scope,tilt');
+assert.equal(ids(moveLayer(D, 'feedback', 1)), 'organic,tunnel,particles,mandala,kaleido,glitch,feedback,lasers,echo,fractal,stars,rays,moire,invert,mosaic,scope,tilt');
 assert.deepEqual(moveLayer(D, 'organic', -1), D);
 assert.deepEqual(moveLayer(D, D.at(-1)!.id, 1), D); // a última camada não desce
 assert.deepEqual(moveLayer(D, 'nope', 1), D);
@@ -115,21 +115,21 @@ assert.equal(D[0].id, 'organic', 'não muda a lista recebida');
   assert.equal(l.filter((x) => x !== t).every((x) => x.blend === 'normal'), true);
   assert.equal(setLayer(D, 'glitch', { enabled: false }).find((x) => x.id === 'glitch')!.enabled, false);
 }
-assert.equal(LAYER_IDS.length, 12);
+assert.equal(LAYER_IDS.length, 17);
 
 // DK-053: arrastar para uma posição
-assert.equal(ids(placeLayer(D, 'glitch', 0)), 'glitch,organic,tunnel,particles,mandala,kaleido,feedback,lasers,echo,fractal,stars,rays');
-assert.equal(ids(placeLayer(D, 'organic', 99)), 'tunnel,particles,mandala,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays,organic');
-assert.equal(ids(placeLayer(D, 'mandala', 1)), 'organic,mandala,tunnel,particles,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays');
+assert.equal(ids(placeLayer(D, 'glitch', 0)), 'glitch,organic,tunnel,particles,mandala,kaleido,feedback,lasers,echo,fractal,stars,rays,moire,invert,mosaic,scope,tilt');
+assert.equal(ids(placeLayer(D, 'organic', 99)), 'tunnel,particles,mandala,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays,moire,invert,mosaic,scope,tilt,organic');
+assert.equal(ids(placeLayer(D, 'mandala', 1)), 'organic,mandala,tunnel,particles,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays,moire,invert,mosaic,scope,tilt');
 assert.deepEqual(placeLayer(D, 'nope', 0), D);
 assert.deepEqual(placeLayer(D, 'tunnel', 1), D);
-assert.deepEqual(placeLayer(D, 'glitch', 0).map((x) => x.order), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+assert.deepEqual(placeLayer(D, 'glitch', 0).map((x) => x.order), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
 
 // solo: só a camada em solo desenha, mesmo desligada; sem solo (ou solo desconhecido) vale o enabled
 {
   const l = setLayer(D, 'tunnel', { enabled: false });
   const draws = (solo: unknown) => l.filter((x) => drawsLayer(x, solo)).map((x) => x.id).join(',');
-  assert.equal(draws(''), 'organic,particles,mandala,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays');
+  assert.equal(draws(''), 'organic,particles,mandala,kaleido,feedback,glitch,lasers,echo,fractal,stars,rays,moire,invert,mosaic,scope,tilt');
   assert.equal(draws('tunnel'), 'tunnel');
   assert.equal(draws('mandala'), 'mandala');
   assert.equal(draws('evil'), draws(''));
