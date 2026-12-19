@@ -1,7 +1,7 @@
 # Plano — 10 efeitos novos no Psy Engine (DK-150…160)
 
 Pedido do mantenedor (2026-12-18): "faça um plano para todos os novos efeitos! mas não pode mexer nos outros!".
-Estado de partida: `main` @ `cd3099d` (v0.3.20). Onda A pronta na branch `feat/efeitos-onda-a` (lasers, eco da logo, base visual, máscara da logo e, a pedido, **Esconder a logo**), aguardando autorização para merge e release 0.3.21.
+Estado de partida: `main` @ `cd3099d` (v0.3.20). Onda A publicada na 0.3.21 (lasers, eco da logo, base visual, máscara da logo e, a pedido, **Esconder a logo**). Onda B (fractal, hiperespaço, raios) na branch `feat/efeitos-onda-b`.
 
 ## 1. A regra: não mexer nos efeitos que já existem
 
@@ -52,20 +52,26 @@ fonte (`mod`) e no "só no drop" (`drop`). Até 3 ajustes cada, para caber no ca
 
 | # | id | Nome na UI | O que faz | Ajustes (além da intensidade) | Fonte padrão | Técnica | Custo B/M/A |
 |---|----|-----------|-----------|-------------------------------|--------------|---------|-------------|
-| 1 | `fractal` | Fractal | Julia em mergulho contínuo, paleta das cores do fundo → cor da logo; o grave acelera o zoom | Velocidade do mergulho, Forma (percorre um caminho de constantes `c` bonitas) | `bass` | máscara de brilho | 12/24/48 (iterações 24/48/96) |
-| 2 | `stars` | Hiperespaço | Estrelas vindo do centro; esticam em traço com a intensidade e no drop | Velocidade, Quantidade | `kick` | máscara de brilho | 6/8/12 |
+| 1 | `fractal` | Fractal | Julia em metamorfose contínua (sem mergulho infinito, ver nota), paleta das cores do fundo → cor da logo; o grave dá o zoom | Velocidade, Forma | `bass` | máscara de brilho | 12/12/15 medido (iterações 24/48/96) |
+| 2 | `stars` | Hiperespaço | Estrelas vindo do centro; esticam em traço com a intensidade e no drop | Velocidade, Quantidade | `kick` | máscara de brilho | 13/14/24 medido |
 | 3 | `moire` | Moiré | Dois conjuntos de linhas concêntricas girando em sentidos opostos | Densidade, Giro | `lfo` | máscara de brilho | 2/2/2 |
 | 4 | `invert` | Negativo | Inverte as cores no kick e solta em `rel`; opcional girar a paleta do quadro a cada beat | Girar paleta (°/beat) | `kick` | quadro inteiro | 1/1/1 |
 | 5 | `mosaic` | Mosaico | O quadro quebra em blocos no kick e volta | Tamanho do bloco | `kick` | quadro inteiro | 1/1/1 |
 | 6 | `lasers` | Lasers | N feixes saindo de trás da logo, varrendo em sincronia com a fase do beat, na cor da logo | Feixes (2–12), Varredura | `kick` | máscara da logo | 3/4/6 |
 | 7 | `echo` | Eco da logo | Cópias da logo cada vez maiores e mais apagadas atrás dela, com matiz deslocado; o kick empurra | Cópias (2–6), Abertura | `kick` | máscara da logo | 4/5/7 |
 | 8 | `tilt` | Inclinação 3D | O quadro todo vira uma tela inclinada em perspectiva e balança com o kick | Inclinação, Balanço | `kick` | quadro inteiro (§5) | 1/1/2 |
-| 9 | `rays` | Raios de luz | Luz volumétrica saindo da logo (desfoque radial da máscara da logo, não do fundo) | Comprimento | `kick` | máscara da logo | 12/24/40 (amostras) |
+| 9 | `rays` | Raios de luz | Luz volumétrica saindo da logo (desfoque radial da máscara da logo, não do fundo) | Comprimento | `kick` | máscara da logo | 15/22/30 medido |
 | 10 | `scope` | Osciloscópio | Linha de neon atravessando a tela, desenhada pelas 64 bandas do espectro espelhadas | Altura, Espessura | `mid` | por cima, somar | 2/3/4 |
 
 Notas por efeito:
-- **Fractal**: `float` do shader segura zoom até ~1e-5; o mergulho reinicia num ciclo invisível (troca de `c` no
-  ponto escuro). Teto conhecido; mergulho infinito exigiria precisão dupla emulada (não vale).
+- **Fractal** (feito, 0.3.22): virou **metamorfose** em vez de mergulho. O centro de um Julia costuma ser preto (o
+  mergulho cairia no escuro) e o `float` do shader acaba em ~1e-5 de zoom. A constante `c` anda no círculo de raio
+  0,7885 e a fonte dá o zoom.
+- **Raios** (feito, 0.3.22): a 1ª versão (40 amostras no caminho inteiro) custava ~22 ms em Alta em 1080p. A final
+  amostra só o trecho do caminho que cruza a logo, no mipmap 3: 3,8 / 5,5 / 7,6 ms. Ganhou feixes girando devagar,
+  senão uma logo redonda dava só um halo.
+- **Custos medidos** (1080p, GPU do PC de desenvolvimento, ms acima da base): lasers ~2; eco 4–5; fractal 3,0–3,8;
+  hiperespaço 3,2–6,0; raios 3,8–7,6; para comparar, o orgânico 6,9–11,6.
 - **Negativo**: é um flash. Com `safeFlash` (padrão) obedece ao mesmo limite do strobe (`strobeEvery`, ≤ 3/s) e a
   intensidade para em `SAFE_FLASH_MAX`. `safety.check` ganha a varredura 80–220 BPM para ele. PÂNICO zera.
 - **Moiré**: listras de alto contraste podem incomodar pessoas fotossensíveis mesmo sem piscar. Com `safeFlash`,

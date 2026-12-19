@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Fractal** (Psy Engine): fractal de Julia mudando de forma devagar, com as cores do fundo e da logo, por baixo da logo; a fonte dá o zoom. Ajustes **Velocidade** e **Forma**.
+- **Hiperespaço** (Psy Engine): estrelas saindo do centro que esticam em traços com o kick; com "só no drop", o drop vira salto para o hiperespaço. Ajustes **Velocidade** e **Quantidade**.
+- **Raios de luz** (Psy Engine): luz saindo de trás da logo, no formato dela. Ajuste **Comprimento**.
+- Os três entram nas camadas (no fim da lista), nas cenas, no MIDI learn, no OSC e no celular; PÂNICO e o interruptor do Psy Engine os desligam. Cenas e Show Packs antigos abrem iguais, com os três desligados.
+
 ## [0.3.21] - 2026-12-18
 
 ### Adicionado

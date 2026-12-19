@@ -405,7 +405,7 @@ os dois Espectros, Rastro, Strobe e Tremor têm o chip **drop** (seção 12).
 
 ### Psy Engine
 
-Acima dos efeitos clássicos (logo depois do **Mapa de automação** e dos **Efeitos da comunidade**), a aba Efeitos tem a seção **Psy Engine**: oito módulos que
+Acima dos efeitos clássicos (logo depois do **Mapa de automação** e dos **Efeitos da comunidade**), a aba Efeitos tem a seção **Psy Engine**: onze módulos que
 desenham por cima ou por baixo da logo, cada um com o próprio slider (0 = desligado, custo zero),
 seletor da fonte, régua **faixa** e chip **drop**. Cada módulo fica num **cartão** próprio: quando o slider
 sai do 0, o cartão acende e os ajustes extras do módulo aparecem **dentro dele**, recuados e com um fio
@@ -428,6 +428,9 @@ os ajustes de **Quem toca a música** e os campos de cada ponto (aba Roteiro).
 | **Glitch** | Fatias deslocadas, blocos e separação RGB em rajadas curtas (120 ms). | — | **Disparo** da rajada |
 | **Lasers** | Feixes finos na cor da logo saindo **de trás** dela; varrem para lá e para cá a cada compasso. | **Feixes** (2–12), **Varredura** | Acende os feixes |
 | **Eco da logo** | Cópias da logo cada vez maiores e mais apagadas **atrás** dela, com a cor girando de uma cópia para a outra. | **Cópias** (2–6; na qualidade Baixa, no máximo 3), **Abertura** | Empurra as cópias para fora |
+| **Fractal** | Fractal de Julia mudando de forma devagar, com as cores do fundo e da logo, por baixo da logo. | **Velocidade**, **Forma** | Zoom |
+| **Hiperespaço** | Estrelas saindo do centro, por baixo da logo, que viram traços. Com "só no drop", o drop vira salto para o hiperespaço. | **Velocidade**, **Quantidade** | Acelera e estica os traços |
+| **Raios de luz** | Luz saindo de trás da logo, no formato dela. Não aparece com **Esconder a logo**. | **Comprimento** | Acende e estica os raios |
 
 - **Qualidade do Psy Engine** (Baixa/Média/Alta) é ajuste da máquina, não da cena. Com **Ajuste
   automático** ligado, se o telão engasgar (p95 acima do **Teto do quadro (p95)**, de 12 a 40 ms,
@@ -457,7 +460,7 @@ Exemplos de cenas que já vêm prontas:
 ### Camadas
 
 Cada módulo do Psy Engine, o rastro e o glitch são **camadas**: na aba Efeitos, a seção
-**Camadas** lista as nove na ordem em que são desenhadas (a de baixo da lista fica por cima).
+**Camadas** lista as doze na ordem em que são desenhadas (a de baixo da lista fica por cima).
 Em cada linha dá para ligar e desligar, escolher o **modo de mistura** e a **opacidade**, e
 mover com ▲▼. Os modos: **Normal** (a camada cobre o que está embaixo, custo zero), **Somar**
 (clareia: bom para partículas e mandala sobre o túnel), **Tela** (clareia mais suave) e
@@ -511,7 +514,7 @@ editor.
 Ao lado de vários ajustes há um seletor pequeno, em roxo. Ele escolhe **qual parte da música
 move aquele efeito**. Ele aparece em: **Pulso**, **Brilho (glow)** e **Aberração cromática** (aba
 Logo); **Zoom do fundo** e **Brilho do fundo** (aba Fundo); **Flash**, **Zoom do rastro**,
-**Tremor** e os oito módulos do **Psy Engine** (aba Efeitos).
+**Tremor** e os onze módulos do **Psy Engine** (aba Efeitos).
 
 | Fonte | Reage a |
 |---|---|
@@ -560,7 +563,7 @@ limpa, e no drop os efeitos entram.
 **Como usar:**
 
 1. Nos sliders de efeito (Flash, Anéis, Espectros, Rastro, Strobe, Aberração, Tremor, Zoom e
-   Brilho do fundo, Opacidade da foto/vídeo e os oito módulos do Psy Engine) há um chip **drop**.
+   Brilho do fundo, Opacidade da foto/vídeo e os onze módulos do Psy Engine) há um chip **drop**.
 2. Clique nele para ligar (fica rosa). Aquele efeito passa a sumir no breakdown e entrar no drop.
 3. No topo, ao lado das bolinhas do compasso, a pílula **DROP** acende quando o app ouve grave.
 
@@ -613,7 +616,7 @@ fazer. Resolva os vermelhos antes de abrir a pista.
 - **BLACKOUT (B):** apaga o telão na hora, por cima de qualquer efeito, transição ou roteiro.
   Funciona até se a placa de vídeo travar, porque não depende do desenho.
 - **PÂNICO (P):** não apaga; **para o roteiro** e a macro em andamento, zera na hora strobe,
-  tremor, aberração, rastro, granulado, linhas de TV e os oito módulos do Psy Engine, baixa o flash e
+  tremor, aberração, rastro, granulado, linhas de TV e os onze módulos do Psy Engine, baixa o flash e
   o brilho do fundo, limpa o Preview, desliga BLACKOUT e Só logo e religa o limite de flashes. Fica
   só a logo pulsando calma. Use quando algo sair do controle mas você não quer o telão preto.
 
