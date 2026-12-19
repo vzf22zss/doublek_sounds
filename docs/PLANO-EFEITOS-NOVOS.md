@@ -1,7 +1,7 @@
 # Plano — 10 efeitos novos no Psy Engine (DK-150…160)
 
 Pedido do mantenedor (2026-12-18): "faça um plano para todos os novos efeitos! mas não pode mexer nos outros!".
-Estado de partida: `main` @ `cd3099d` (v0.3.20). Onda A em andamento na branch `feat/efeitos-onda-a`.
+Estado de partida: `main` @ `cd3099d` (v0.3.20). Onda A pronta na branch `feat/efeitos-onda-a` (lasers, eco da logo, base visual, máscara da logo e, a pedido, **Esconder a logo**), aguardando autorização para merge e release 0.3.21.
 
 ## 1. A regra: não mexer nos efeitos que já existem
 

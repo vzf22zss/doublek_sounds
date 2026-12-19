@@ -744,17 +744,18 @@ Audio Engine (Rust) ──► Music Features ──► Show Engine / Dispatcher
 - [x] **DK-123** Criar modo seguro e importação de efeitos externos. — 2026-10-30, sessão 29, `feat/dk-123-fx-camada` @ `6a450c8` (onda 8): até 2 efeitos da comunidade como camadas do compositor no telão (`type: 'fx'`, `uInput` = corrente até ali, uniforms do áudio, `uP` dos valores salvos); desligamento automático por falha de compilação, lentidão (> 2× o orçamento por 3 s) ou perda de contexto, com saúde sincronizada em `doublek.fx` pelo controle (3 falhas = desabilitado); **modo seguro** por `?safe=1`, `fxSafe` (botão no editor ou Shift + Projetar) e automático se o último telão caiu com FX ligado (marca `doublek.fxGuard`). Imagem padrão = 0 canais diferentes; mock: 2 exemplos ligados, shader pesado desligado sozinho (227 ms > 44 ms), contexto perdido → suspeitos. GPU real NÃO VERIFICADO.
 
 **Efeitos novos (pedido do mantenedor, 2026-12-18)** — plano completo em `docs/PLANO-EFEITOS-NOVOS.md`; regra: os efeitos de hoje não mudam (hash do preview igual ao de `cd3099d`, diff vazio nos arquivos deles).
-- [ ] **DK-150** Base visual versionada (`scripts/visual/golden.mjs` + `baseline.json`, 34 casos) + máscara da logo (`logo-mask.ts`). Onda A.
+- [x] **DK-150** Base visual versionada (`scripts/visual/golden.mjs` + `baseline.json`, 34 casos; `--gpu` e `--out`) + máscara da logo (`logo-mask.ts` + check). — 2026-12-18, `feat/efeitos-onda-a`. Conferida: duas rodadas iguais; mudar o túnel acusa exatamente os 4 casos dele.
 - [ ] **DK-151** Fractal (Julia em mergulho). Onda B.
 - [ ] **DK-152** Hiperespaço (estrelas). Onda B.
 - [ ] **DK-153** Moiré (teto de contraste com `safeFlash`). Onda C.
 - [ ] **DK-154** Negativo no kick + giro de paleta (limite de flashes do strobe). Onda C.
-- [ ] **DK-155** Eco da logo. Onda A.
-- [ ] **DK-156** Lasers. Onda A.
+- [x] **DK-155** Eco da logo. — 2026-12-18, `feat/efeitos-onda-a`. Prova: base visual 34/34 igual pixel a pixel à de `cd3099d`, diff vazio nos arquivos dos efeitos de hoje, `--gpu` sem erro de shader, checks 31/31, typecheck 0, smoke no exe 38/0/0 (resposta, fx, celular). GPU do datashow e show real: NÃO VERIFICADO.
+- [x] **DK-156** Lasers. — 2026-12-18, `feat/efeitos-onda-a`. Mesma prova do DK-155.
 - [ ] **DK-157** Inclinação 3D — decidido pelo mantenedor (2026-12-18): inclina o quadro todo, sem gancho na cena (plano §5). Onda D.
 - [ ] **DK-158** Raios de luz. Onda B.
 - [ ] **DK-159** Mosaico. Onda C.
 - [ ] **DK-160** Osciloscópio (v1 pelo espectro, sem mudar o Rust). Onda C.
+- [x] **Esconder a logo** (pedido do mantenedor no meio da onda A): `hideLogo` na aba Logo, no celular e no OSC; entra nas cenas. O telão recebe uma textura transparente no lugar da logo (assetSync), a cena não muda. Base visual 34/34 igual; caso `opcao:hideLogo` conferido.
 
 **Gate de cada módulo posterior:** executar critérios próprios + DoD global; não trocar estabilidade por quantidade de recursos.
 
