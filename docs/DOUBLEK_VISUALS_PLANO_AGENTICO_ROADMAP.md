@@ -743,6 +743,19 @@ Audio Engine (Rust) ──► Music Features ──► Show Engine / Dispatcher
 - [x] **DK-122** Criar editor, preview, validação e rollback. — mesma branch: `FxEditor.svelte` recolhível na aba Efeitos (uma 7ª aba não cabe), aviso fixo de risco, instalar/importar/exportar/apagar, pré-visualização 320×180 em contexto WebGL2 próprio sobre a logo com uniforms do áudio real, compilação com debounce 500 ms e ≤ 2/s, erros por linha, "Reverter para o último válido" (só código que compila é guardado, em `fx:<id>` no IndexedDB; lista em `doublek.fx` v1), saúde: contexto perdido ou 1ª renderização > 2 s → suspeito, 3 falhas → desabilitado, Reativar. Checks 21/21, typecheck 0, build; mock 17/17. O telão ainda não usa os efeitos (DK-123). Shader malicioso real (TDR) NÃO VERIFICADO.
 - [x] **DK-123** Criar modo seguro e importação de efeitos externos. — 2026-10-30, sessão 29, `feat/dk-123-fx-camada` @ `6a450c8` (onda 8): até 2 efeitos da comunidade como camadas do compositor no telão (`type: 'fx'`, `uInput` = corrente até ali, uniforms do áudio, `uP` dos valores salvos); desligamento automático por falha de compilação, lentidão (> 2× o orçamento por 3 s) ou perda de contexto, com saúde sincronizada em `doublek.fx` pelo controle (3 falhas = desabilitado); **modo seguro** por `?safe=1`, `fxSafe` (botão no editor ou Shift + Projetar) e automático se o último telão caiu com FX ligado (marca `doublek.fxGuard`). Imagem padrão = 0 canais diferentes; mock: 2 exemplos ligados, shader pesado desligado sozinho (227 ms > 44 ms), contexto perdido → suspeitos. GPU real NÃO VERIFICADO.
 
+**Efeitos novos (pedido do mantenedor, 2026-12-18)** — plano completo em `docs/PLANO-EFEITOS-NOVOS.md`; regra: os efeitos de hoje não mudam (hash do preview igual ao de `cd3099d`, diff vazio nos arquivos deles).
+- [ ] **DK-150** Base visual versionada (`scripts/visual/golden.mjs` + `baseline.json`, 34 casos) + máscara da logo (`logo-mask.ts`). Onda A.
+- [ ] **DK-151** Fractal (Julia em mergulho). Onda B.
+- [ ] **DK-152** Hiperespaço (estrelas). Onda B.
+- [ ] **DK-153** Moiré (teto de contraste com `safeFlash`). Onda C.
+- [ ] **DK-154** Negativo no kick + giro de paleta (limite de flashes do strobe). Onda C.
+- [ ] **DK-155** Eco da logo. Onda A.
+- [ ] **DK-156** Lasers. Onda A.
+- [ ] **DK-157** Inclinação 3D — decidido pelo mantenedor (2026-12-18): inclina o quadro todo, sem gancho na cena (plano §5). Onda D.
+- [ ] **DK-158** Raios de luz. Onda B.
+- [ ] **DK-159** Mosaico. Onda C.
+- [ ] **DK-160** Osciloscópio (v1 pelo espectro, sem mudar o Rust). Onda C.
+
 **Gate de cada módulo posterior:** executar critérios próprios + DoD global; não trocar estabilidade por quantidade de recursos.
 
 ---
