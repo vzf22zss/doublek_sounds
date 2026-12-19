@@ -72,4 +72,19 @@ export function renameBank(b: Banks, i: number, name: string): Banks {
 /** Anterior/seguinte, dando a volta (um botão só do controlador percorre todos). */
 export const stepBank = (b: Banks, d: number): Banks => ({ ...b, active: (((b.active + d) % b.banks.length) + b.banks.length) % b.banks.length });
 
+/** Troca as cenas i e j do banco `bank` (pad vazio também: é assim que se move para um lugar livre). */
+export function swapScenes(b: Banks, bank: number, i: number, j: number): Banks {
+  const ok = (k: number) => Number.isInteger(k) && k >= 0 && k < 8;
+  if (!b.banks[bank] || !ok(i) || !ok(j) || i === j) return b;
+  return { ...b, banks: b.banks.map((x, k) => {
+    if (k !== bank) return x;
+    const scenes = [...x.scenes];
+    [scenes[i], scenes[j]] = [scenes[j], scenes[i]];
+    return { ...x, scenes };
+  }) };
+}
+
+/** Índice de cena depois de trocar i e j: quem apontava para uma passa a apontar para a outra (a cena segue). */
+export const swapIndex = (ref: number, i: number, j: number) => (ref === i ? j : ref === j ? i : ref);
+
 export const usedScenes = (bank: Bank) => bank.scenes.filter(Boolean).length;

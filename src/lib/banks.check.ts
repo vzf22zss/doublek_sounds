@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { useStorage, SCHEMA } from './store.ts';
 import { loadScenes, VISUAL } from './settings.ts';
-import { addBank, loadBanks, MAX_BANKS, removeBank, renameBank, saveBanks, shiftAfterRemove, stepBank, usedScenes, validBanks, type Banks } from './banks.ts';
+import { addBank, loadBanks, MAX_BANKS, removeBank, renameBank, saveBanks, shiftAfterRemove, stepBank, swapIndex, swapScenes, usedScenes, validBanks, type Banks } from './banks.ts';
 
 const mem = new Map<string, string>();
 useStorage({ getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v), removeItem: (k) => void mem.delete(k) });
@@ -111,3 +111,18 @@ mem.set('doublek.scenes', JSON.stringify(eight('Minha cena')));           // for
 }
 
 console.log('banks: ok');
+
+// --- reorganizar (2026-12-19): troca dois pads do banco pedido, vazio também; o resto não muda ---
+{
+  const A = { name: 'A', look }, B = { name: 'B', look };
+  const b = { active: 1, banks: [{ name: "X", scenes: eight("X") }, { name: "Y", scenes: [A, B, null, null, null, null, null, null] }] } as unknown as Banks;
+  const s = swapScenes(b, 1, 0, 1);
+  assert.deepEqual(s.banks[1].scenes.slice(0, 2), [B, A]);
+  assert.equal(s.banks[0], b.banks[0]);                         // outro banco: o mesmo objeto
+  assert.deepEqual(b.banks[1].scenes.slice(0, 2), [A, B]);      // pura: não mexe no original
+  assert.deepEqual(swapScenes(b, 1, 1, 7).banks[1].scenes.slice(0, 2), [A, null]);
+  assert.equal(swapScenes(b, 1, 7, 7).banks[1].scenes[7], b.banks[1].scenes[7]);
+  for (const bad of [[9, 0, 1], [1, -1, 0], [1, 0, 8], [1, 0.5, 1]]) assert.equal(swapScenes(b, bad[0], bad[1], bad[2]), b);
+  assert.deepEqual([0, 1, 2, 3].map((r) => swapIndex(r, 1, 3)), [0, 3, 2, 1]);
+}
+console.log('banks: reorganizar ok');

@@ -20,7 +20,7 @@
   import { createMusicState, type StateName } from '../lib/show-engine/state';
   import { plan, quantizeDelay } from '../lib/show-engine/rules';
   import { loadAutomation, saveAutomation } from '../lib/show-engine/config';
-  import { shiftAfterRemove } from '../lib/banks';
+  import { shiftAfterRemove, swapIndex } from '../lib/banks';
   import { previewDue } from '../lib/preview';
   import AutomationPanel from './AutomationPanel.svelte';
   import FxEditor from './FxEditor.svelte';
@@ -355,6 +355,17 @@
       if (to === null) { rulesCfg[k] = null; lost++; } else if (s && to !== undefined && to !== s.bank) { rulesCfg[k] = { ...s, bank: to }; moved++; }
     }
     if (lost || moved) status += ` ${lost ? `${lost} referência(s) ao banco apagado foram soltas` : ''}${lost && moved ? '; ' : ''}${moved ? `${moved} ajustada(s) para a nova numeração` : ''}.`;
+  }
+
+  // Pads trocados no banco aberto (Organizar cenas): pontos de roteiro e cenas do mapa seguem a cena, não o pad.
+  // Ponto de roteiro sem banco usa o banco aberto, então também segue.
+  function scenesMoved(bank: number, i: number, j: number) {
+    for (const r of rt.list) for (const c of r.cues)
+      if (c.kind === 'scene' && (c.bank ?? bank) === bank && c.scene !== undefined) c.scene = swapIndex(c.scene, i, j);
+    for (const k of ['dropScene', 'grooveScene'] as const) {
+      const s = rulesCfg[k];
+      if (s?.bank === bank) rulesCfg[k] = { ...s, index: swapIndex(s.index, i, j) };
+    }
   }
 
   function cancelRunning() {
@@ -1279,7 +1290,7 @@
     </div>
   </aside>
 
-  <Performance bind:this={perf} bind:vs {beatInfo} onstatus={(m) => (status = m)} cmd={(c) => dispatch(c, 'ui')} macro={macroId} {previewMode} {show} {automationMode} {bankRefs} onbankremoved={bankRemoved} />
+  <Performance bind:this={perf} bind:vs {beatInfo} onstatus={(m) => (status = m)} cmd={(c) => dispatch(c, 'ui')} macro={macroId} {previewMode} {show} {automationMode} {bankRefs} onbankremoved={bankRemoved} onscenesmoved={scenesMoved} />
 
   <footer class="status">
     <span>{status}</span>

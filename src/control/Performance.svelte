@@ -11,14 +11,14 @@
   import { showPackFileName } from '../lib/showpack/export';
   import { applyShowPack, inspectShowPack, type ApplyMode } from '../lib/showpack/import';
   import { blend, lookOf, sanitizeLook, VISUAL, type Look, type Scene, type Visual } from '../lib/settings';
-  import { addBank, loadBanks, MAX_BANKS, removeBank, renameBank, saveBanks, stepBank, usedScenes, type Banks } from '../lib/banks';
+  import { addBank, loadBanks, MAX_BANKS, removeBank, renameBank, saveBanks, stepBank, swapIndex, swapScenes, usedScenes, type Banks } from '../lib/banks';
   import { addUserPreset, exportPreset, FACTORY_PRESETS, loadUserPresets, parsePreset, PRESET_EXT, presetLook, presetsByStyle, removeUserPreset, saveUserPresets, STYLES } from '../lib/presets';
   import { MACROS, routePad, type AutomationMode, type MacroId, type ShowCommand } from '../lib/commands';
   import type { StateName } from '../lib/show-engine/state';
   import { afterRemoveBank, resolve, stage, take as takeOf, type PreviewRef, type Take } from '../lib/preview';
 
   // `cmd`: pads, bancos, "Só logo" e macros passam pelo dispatcher (fonte 'ui'), que chama de volta recall/saveScene/…
-  let { vs = $bindable(), beatInfo, onstatus, cmd, macro = null, previewMode = false, show = { state: 'UNKNOWN', confidence: 0, staleGrid: false }, automationMode = 'MANUAL', bankRefs = () => 0, onbankremoved = () => {} }: {
+  let { vs = $bindable(), beatInfo, onstatus, cmd, macro = null, previewMode = false, show = { state: 'UNKNOWN', confidence: 0, staleGrid: false }, automationMode = 'MANUAL', bankRefs = () => 0, onbankremoved = () => {}, onscenesmoved = () => {} }: {
     vs: Visual;
     beatInfo: () => { bpm: number; ph: number } | null;
     onstatus: (s: string) => void;
@@ -29,6 +29,7 @@
     automationMode?: AutomationMode;
     bankRefs?: (i: number) => number;    // quantos pontos de roteiro / cenas do mapa usam o banco i
     onbankremoved?: (i: number) => void; // App remapeia essas referências (banks.shiftAfterRemove)
+    onscenesmoved?: (bank: number, i: number, j: number) => void; // pads i e j trocados: roteiro e automação seguem a cena
   } = $props();
   const STATE_LABEL: Record<StateName, string> = { UNKNOWN: '—', BREAKDOWN: 'BREAK', BUILD_UP: 'BUILD', GROOVE: 'GROOVE', DROP: 'DROP' };
 
@@ -44,6 +45,7 @@
   let active = $state(-1);
   let fade = $state(0);
   let editing = $state(-1);
+  let organize = $state(false); // Organizar: cada pad mostra mover ‹ ›, renomear e gravar; clicar não chama a cena
   let trans = $state(storeLoad('doublek.trans', (r) => { if (![0, 1, 2, 4, 8].includes(r as number)) throw new Error('transição'); return r as number; }, () => 4));
   let token = 0;
 
@@ -140,6 +142,17 @@ ${refs} ponto(s) de roteiro/automação usam este banco: passam a usar o banco a
     scenes[i] = { name: scenes[i]?.name ?? `Cena ${i + 1}`, look: lookOf($state.snapshot(vs) as Visual) };
     active = i;
     onstatus(`Cena ${i + 1} gravada.`);
+  }
+
+  /** Troca os pads i e j do banco aberto; o pad aceso, o preview, o roteiro e a automação acompanham a cena. */
+  function moveScene(i: number, j: number) {
+    if (j < 0 || j > 7) return;
+    const b = bk.active, name = scenes[i]?.name ?? `Cena ${i + 1}`;
+    bk = swapScenes($state.snapshot(bk), b, i, j);
+    active = active < 0 ? active : swapIndex(active, i, j);
+    if (pref?.bank === b) pref = { bank: b, index: swapIndex(pref.index, i, j) };
+    onscenesmoved(b, i, j);
+    onstatus(`"${name}" foi para o pad ${j + 1}.`);
   }
 
   function pad(e: MouseEvent, i: number) {
@@ -343,6 +356,25 @@ ${refs} ponto(s) de roteiro/automação usam este banco: passam a usar o banco a
     </div>
     <div class="pads">
       {#each scenes as sc, i}
+        {#if organize}
+          <div class="pad org" class:empty={!sc} class:active={active === i}>
+            <small>{i + 1}</small>
+            {#if editing === i && sc}
+              <!-- svelte-ignore a11y_autofocus -->
+              <input bind:value={sc.name} maxlength="24" autofocus onblur={() => (editing = -1)} aria-label="Nome da cena {i + 1}"
+                onkeydown={(e) => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') editing = -1; }} />
+            {:else}
+              <span>{sc ? sc.name : 'vazio'}</span>
+            {/if}
+            <div class="tools">
+              <button onclick={() => moveScene(i, i - 1)} disabled={i === 0} title="Mover para a esquerda" aria-label="Mover cena {i + 1} para a esquerda">‹</button>
+              <button onclick={() => (editing = i)} disabled={!sc} title="Renomear" aria-label="Renomear cena {i + 1}">✎</button>
+              <button onclick={() => (!sc || confirm(`Gravar o visual de agora por cima de "${sc.name}"?`)) && cmd({ type: 'SCENE_SAVE', index: i })}
+                title={sc ? 'Gravar o visual de agora nesta cena (mantém o nome)' : 'Gravar o visual de agora aqui'} aria-label="Gravar cena {i + 1}">●</button>
+              <button onclick={() => moveScene(i, i + 1)} disabled={i === 7} title="Mover para a direita" aria-label="Mover cena {i + 1} para a direita">›</button>
+            </div>
+          </div>
+        {:else}
         <button
           class="pad"
           use:learnable={{ id: 'c:' + i, label: sc ? sc.name : `Cena ${i + 1}` }}
@@ -364,6 +396,7 @@ ${refs} ponto(s) de roteiro/automação usam este banco: passam a usar o banco a
           {/if}
           {#if active === i && fade > 0}<i style:width="{fade * 100}%"></i>{/if}
         </button>
+        {/if}
       {/each}
     </div>
     </div>
@@ -382,6 +415,7 @@ ${refs} ponto(s) de roteiro/automação usam este banco: passam a usar o banco a
       <button class:off={!staged} onclick={() => cmd({ type: 'PREVIEW_CLEAR' })} title="Shift+T: limpa o preview" aria-label="Limpar o preview" use:learnable={{ id: 'a:previewClear', label: 'Limpar preview' }}>×</button>
     </div>
     <div class="row">
+      <button class:on={organize} onclick={() => { organize = !organize; editing = -1; }} title="Mover as cenas de lugar, renomear e gravar o visual de agora numa cena">{organize ? 'Pronto' : 'Organizar cenas'}</button>
       <button onclick={exportFile} title="Salva visual e cenas num arquivo">Exportar</button>
       <label class="btn" title="Carrega visual e cenas de um arquivo">Importar<input type="file" accept=".json,application/json" onchange={(e) => { importFile(e.currentTarget.files?.[0]); e.currentTarget.value = ''; }} /></label>
       <button class:on={catalog} onclick={() => (catalog = !catalog)} title="Presets de fábrica por estilo">Catálogo</button>
@@ -461,6 +495,9 @@ ${refs} ponto(s) de roteiro/automação usam este banco: passam a usar o banco a
   .row > .take { font-weight: 700; background: #22d3ee; color: #062a30; border-color: #22d3ee; }
   .row > .off { opacity: .45; }
   .pad i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--kick); }
+  .pad.org { cursor: default; padding: 4px 6px; border: 1px solid var(--line); border-radius: 10px; }
+  .pad .tools { display: flex; gap: 2px; }
+  .pad .tools button { flex: 1; min-width: 0; height: 18px; padding: 0; font-size: 11px; line-height: 1; border-radius: 4px; }
   .pad input { width: 100%; font-size: 12px; background: rgba(0,0,0,.4); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 4px; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
   .row > button { color: var(--text); } /* o cinza da linha é para os rótulos; botão cinza parecia desligado (D-32) */
