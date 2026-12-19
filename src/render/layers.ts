@@ -15,11 +15,13 @@ export type Blend = (typeof BLENDS)[number];
 export const BLEND_NAMES: Record<Blend, string> = { normal: 'Normal', add: 'Somar', screen: 'Tela', multiply: 'Multiplicar' };
 
 /** Ordem de hoje (DK-022/023). `feedback` é o rastro. */
-export const LAYER_IDS = ['organic', 'tunnel', 'particles', 'mandala', 'kaleido', 'feedback', 'glitch'] as const;
+export const LAYER_IDS = ['organic', 'tunnel', 'particles', 'mandala', 'kaleido', 'feedback', 'glitch',
+  'lasers', 'echo'] as const; // efeitos novos entram no fim: é onde sanitizeLayers põe o id que falta numa lista salva
 export type LayerId = (typeof LAYER_IDS)[number];
 export const LAYER_NAMES: Record<LayerId, string> = {
   organic: 'Orgânico', tunnel: 'Túnel', particles: 'Partículas', mandala: 'Mandala', kaleido: 'Caleidoscópio',
   feedback: 'Rastro', glitch: 'Glitch',
+  lasers: 'Lasers', echo: 'Eco da logo',
 };
 
 export type LayerType = 'bg' | 'logo' | 'overlay' | 'video' | 'fx' | `psy:${string}`;

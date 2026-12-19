@@ -150,6 +150,30 @@
     </div>
   {/if}
 </div>
+
+<div class="psy" class:on={vs.lasers > 0}>
+  <Slider label="Lasers" bind:value={vs.lasers} learn="lasers" bind:mod={vs.mod.lasers} bind:range={vs.range.lasers} bind:drop={vs.drop.lasers} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.lasers > 0}
+    <div class="sub">
+      {#if ms('lasers')}<small class="cost">{ms('lasers')}</small>{/if}
+      <Slider label="Feixes" bind:value={vs.lasersN} learn="lasersN" min={2} max={12} step={1} def={VISUAL.lasersN} fmt={int} />
+      <Slider label="Varredura" bind:value={vs.lasersSweep} learn="lasersSweep" min={0} max={1} step={0.01} def={VISUAL.lasersSweep} fmt={f2} />
+      <p class="keys">Feixes na cor da logo saindo de trás dela; varrem para lá e para cá a cada compasso. A fonte escolhida acende os feixes.</p>
+    </div>
+  {/if}
+</div>
+
+<div class="psy" class:on={vs.echo > 0}>
+  <Slider label="Eco da logo" bind:value={vs.echo} learn="echo" bind:mod={vs.mod.echo} bind:range={vs.range.echo} bind:drop={vs.drop.echo} min={0} max={1} step={0.01} def={0} fmt={f2} />
+  {#if vs.echo > 0}
+    <div class="sub">
+      {#if ms('echo')}<small class="cost">{ms('echo')}</small>{/if}
+      <Slider label="Cópias" bind:value={vs.echoCopies} learn="echoCopies" min={2} max={6} step={1} def={VISUAL.echoCopies} fmt={int} />
+      <Slider label="Abertura" bind:value={vs.echoSpread} learn="echoSpread" min={0} max={1} step={0.01} def={VISUAL.echoSpread} fmt={f2} />
+      <p class="keys">Cópias da logo maiores e mais apagadas atrás dela, com a cor girando. A fonte escolhida empurra as cópias para fora. Na qualidade Baixa, no máximo 3 cópias.</p>
+    </div>
+  {/if}
+</div>
 </div>
 
 <span class="lbl">Qualidade do Psy Engine</span>

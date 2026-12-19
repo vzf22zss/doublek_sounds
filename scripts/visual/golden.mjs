@@ -24,6 +24,7 @@ const SOLO = {
   'solo:organic': { organic: 0.8 }, 'solo:tunnel': { tunnel: 0.8 }, 'solo:particles': { particles: 0.8 },
   'solo:mandala': { mandala: 0.8 }, 'solo:kaleido': { kaleido: 0.8 }, 'solo:glitch': { glitch: 0.8 },
   'solo:trail': { trail: 0.8 },
+  'solo:lasers': { lasers: 0.9 }, 'solo:echo': { echo: 0.9 }, // DK-155/156
 };
 
 const freePort = () => new Promise((ok) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => ok(p)); }); });

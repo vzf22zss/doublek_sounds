@@ -12,9 +12,11 @@ export const PAUSES = { stop: 'parar', breathe: 'respirar', beat: 'seguir o beat
 /** Gênero → faixa de BPM da detecção (aba Áudio › Andamento). */
 export const RANGES: Record<string, [number, number]> = { Psy: [135, 150], 'Dark/Forest': [145, 185], 'Hi-tech': [175, 220], Auto: [80, 220] };
 export type Pause = keyof typeof PAUSES;
-export type ModTarget = 'amount' | 'glow' | 'chroma' | 'bgPulse' | 'bgFlash' | 'fxFlash' | 'fxShake' | 'trailZoom' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch';
+export type ModTarget = 'amount' | 'glow' | 'chroma' | 'bgPulse' | 'bgFlash' | 'fxFlash' | 'fxShake' | 'trailZoom' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch'
+  | 'lasers' | 'echo'; // DK-155/156
 // Efeitos que podem ficar "só no drop": somem no breakdown sem grave e entram quando o grave volta.
-export type DropTarget = 'fxFlash' | 'fxRings' | 'fxBars' | 'fxRadial' | 'trail' | 'strobe' | 'chroma' | 'fxShake' | 'bgPulse' | 'bgFlash' | 'bgMedia' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch';
+export type DropTarget = 'fxFlash' | 'fxRings' | 'fxBars' | 'fxRadial' | 'trail' | 'strobe' | 'chroma' | 'fxShake' | 'bgPulse' | 'bgFlash' | 'bgMedia' | 'kaleido' | 'tunnel' | 'mandala' | 'particles' | 'organic' | 'glitch'
+  | 'lasers' | 'echo'; // DK-155/156
 
 export const VISUAL = {
   // logo
@@ -30,6 +32,7 @@ export const VISUAL = {
     amount: 'auto', glow: 'auto', chroma: 'auto', bgPulse: 'auto',
     bgFlash: 'auto', fxFlash: 'auto', fxShake: 'kick', trailZoom: 'auto',
     kaleido: 'lfo', tunnel: 'bass', mandala: 'kick', particles: 'kick', organic: 'sub', glitch: 'kick',
+    lasers: 'kick', echo: 'kick', // DK-155/156
   } as Record<ModTarget, Source>,
   // régua: [mín, máx] do nível da fonte; abaixo do mínimo o efeito fica parado, no máximo chega a 100%.
   // Sem entrada = [0, 1] (a fonte passa direto, como antes).
@@ -38,6 +41,7 @@ export const VISUAL = {
     fxFlash: false, fxRings: false, fxBars: false, fxRadial: false, trail: false, strobe: false,
     chroma: false, fxShake: false, bgPulse: false, bgFlash: false, bgMedia: false,
     kaleido: false, tunnel: false, mandala: false, particles: false, organic: false, glitch: false,
+    lasers: false, echo: false, // DK-155/156
   } as Record<DropTarget, boolean>,
   dropFade: 1, // beats para os efeitos "só no drop" entrarem/saírem
   // fundo
@@ -55,6 +59,9 @@ export const VISUAL = {
   particles: 0, particlesDensity: 0.5, particlesDir: 90, particlesTurb: 0.3, // direção em graus (90 = sobe)
   organic: 0, organicScale: 1,
   glitch: 0, // rajadas curtas no disparo; teto em music.ts (BURST_HZ, BURST_MS)
+  // Efeitos novos (docs/PLANO-EFEITOS-NOVOS.md): atrás da logo pela máscara da logo
+  lasers: 0, lasersN: 6, lasersSweep: 0.5, // DK-156: feixes (2–12) e varredura no compasso
+  echo: 0, echoCopies: 4, echoSpread: 0.5, // DK-155: cópias (2–6) e abertura
   // DK-051/053: ordem, liga/desliga, opacidade e mistura de cada camada; entra nas cenas (sanitizeLayers valida).
   // No crossfade de cenas a lista troca inteira em t = 0,5, como os outros objetos (ver `blend`).
   layers: defaultLayers(),

@@ -7,12 +7,14 @@ export const OVER_S = 3, UP_MS = 10000, UP_MAX_MS = 120000, MARGIN = 0.85;
 export const QUALITY = ['Baixa', 'Média', 'Alta'];
 export const NAMES: Record<string, string> = {
   organic: 'Orgânico', tunnel: 'Túnel', particles: 'Partículas', mandala: 'Mandala', kaleido: 'Caleidoscópio', glitch: 'Glitch',
+  lasers: 'Lasers', echo: 'Eco da logo',
 };
 
 /** Custo relativo estimado por pixel (baixa, média, alta), para escolher o mais caro quando não há timer de GPU.
  *  Unidade: ~leituras de textura + iterações do laço; mesmas contas da tabela no topo de renderer.ts. */
 export const ESTIMATE: Record<string, [number, number, number]> = {
   organic: [25, 37, 49], particles: [9, 17, 33], mandala: [4, 6, 9], tunnel: [3, 4, 6], kaleido: [2, 3, 5], glitch: [4, 4, 4],
+  lasers: [2, 2, 2], echo: [5, 8, 8],
 };
 
 export type BudgetState = { drop: number; off: string[]; over: number; last: number; lastUp: number; wait: number };

@@ -58,6 +58,8 @@ export const REMOTE_SCHEMA: Schema = {
       ...psy('particles', 'Partículas', [p('particlesDensity', 'Quantidade'), p('particlesDir', 'Direção', { d: 0, u: '°' }), p('particlesTurb', 'Turbulência')]),
       ...psy('organic', 'Orgânico', [p('organicScale', 'Escala')]),
       ...psy('glitch', 'Glitch', []),
+      ...psy('lasers', 'Lasers', [p('lasersN', 'Feixes', { d: 0 }), p('lasersSweep', 'Varredura')]),
+      ...psy('echo', 'Eco da logo', [p('echoCopies', 'Cópias', { d: 0 }), p('echoSpread', 'Abertura')]),
       { k: 'sel', key: 'psyQuality', label: 'Qualidade', opts: [[0, 'Baixa'], [1, 'Média'], [2, 'Alta']] },
       o('psyAuto', 'Ajuste automático'),
     ] },

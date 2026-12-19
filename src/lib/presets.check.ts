@@ -46,14 +46,14 @@ assert.throws(() => presetLook('x'));
   const [old] = validScenes([{ name: 'antiga', look: { color: '#ffffff' } }, ...empty]);
   assert.deepEqual(old!.look.layers, defaultLayers(), 'cena antiga sem layers ganha o padrão');
   const [bad] = validScenes([{ name: 'x', look: { layers: [{ id: 'evil' }, { id: 'glitch', opacity: 9 }] } }, ...empty]);
-  assert.equal(bad!.look.layers.length, 7, 'lixo nas camadas vira lista completa');
+  assert.equal(bad!.look.layers.length, 9, 'lixo nas camadas vira lista completa');
   assert.equal(bad!.look.layers[0].id, 'glitch');
   assert.equal(bad!.look.layers[0].opacity, 1);
   // crossfade de cenas: a lista troca inteira em t = 0,5, sem erro
   const from = { ...VISUAL, layers: defaultLayers() };
   assert.deepEqual(blend(from, withLayers, 0.49).layers, from.layers);
   assert.deepEqual(blend(from, withLayers, 0.5).layers, custom);
-  assert.ok(FACTORY_PRESETS.every((p) => p.look.layers.length === 7), 'todo preset leva as camadas padrão');
+  assert.ok(FACTORY_PRESETS.every((p) => p.look.layers.length === defaultLayers().length), 'todo preset leva as camadas padrão');
 }
 
 // --- DK-132: presets como arquivo (.doublekpreset) ---
