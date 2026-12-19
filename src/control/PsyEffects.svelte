@@ -5,7 +5,7 @@
   import Slider from './Slider.svelte';
   import { VISUAL, type Visual } from '../lib/settings';
   import type { BudgetInfo, Cost } from '../render/renderer';
-  import { addFxLayer, addVideoLayer, BLEND_NAMES, BLENDS, isFxLayer, LAYER_NAMES, MAX_FX, moveLayer, placeLayer, removeExtraLayer, sanitizeLayers, setLayer, VIDEO_LAYER, type Blend, type LayerId } from '../render/layers';
+  import { addFxLayer, addVideoLayer, BLEND_NAMES, BLENDS, isFxLayer, LAYER_NAMES, layerInUse, MAX_FX, placeLayer, removeExtraLayer, sanitizeLayers, setLayer, VIDEO_LAYER, type Blend, type LayerId } from '../render/layers';
   import { load } from '../lib/store';
   import { validFxList, type FxEntry } from '../lib/shaders/manifest';
   import { FX_LIST_EVENT } from './fxHealth';
@@ -26,6 +26,11 @@
   });
   // camadas (DK-051): sempre a lista validada; cada mudança grava uma lista nova no visual
   const layers = $derived(sanitizeLayers(vs.layers));
+  // lista enxuta (2026-12-19): só os efeitos em uso (intensidade > 0) e o solo; "Mostrar todas" abre a lista inteira.
+  // ▲▼ e arrastar trocam com a vizinha VISÍVEL (placeLayer na posição dela na lista inteira).
+  let showAll = $state(false);
+  const shown = $derived(showAll ? layers : layers.filter((l) => layerInUse(l, vs) || vs.layerSolo === l.id));
+  const at = (id: string) => layers.findIndex((x) => x.id === id);
 
   // DK-123: efeitos da comunidade instalados (lista do editor) que podem virar camada
   const readFx = () => load('doublek.fx', validFxList, () => [] as FxEntry[]);
@@ -55,8 +60,8 @@
   function dragMove(e: PointerEvent) {
     if (!dragging || !list) return;
     const rows = [...list.querySelectorAll<HTMLElement>('.layer')];
-    const to = rows.findIndex((r) => e.clientY < r.getBoundingClientRect().bottom);
-    const next = placeLayer(vs.layers, dragging, to < 0 ? rows.length - 1 : to);
+    const k = rows.findIndex((r) => e.clientY < r.getBoundingClientRect().bottom);
+    const next = placeLayer(vs.layers, dragging, at(shown[k < 0 ? shown.length - 1 : k].id));
     if (next.some((l, i) => l.id !== layers[i].id)) vs.layers = next;
   }
 
@@ -285,8 +290,10 @@
 {#if budget}<p class="keys" class:warn={budget.action === 'down'}>{budget.msg}</p>{/if}
 
 <h2>Camadas</h2>
+<label class="check"><input type="checkbox" bind:checked={showAll} /><span>Mostrar todas <small>({layers.length}; desmarcado = só os efeitos ligados)</small></span></label>
+{#if !shown.length}<p class="keys">Nenhum efeito ligado. Suba um efeito acima ou marque "Mostrar todas".</p>{/if}
 <div class="layers" bind:this={list}>
-  {#each layers as l, i (l.id)}
+  {#each shown as l, i (l.id)}
     <div class="layer" class:off={!l.enabled} class:hidden={!!vs.layerSolo && vs.layerSolo !== l.id} class:dragging={dragging === l.id}>
       <input type="checkbox" checked={l.enabled} title="Liga/desliga a camada (mute)" aria-label="Ligar {name(l.id)}"
         use:learnable={{ id: `l:${l.id}:on`, label: `Liga ${name(l.id)}` }}
@@ -304,9 +311,9 @@
         use:learnable={{ id: `v:layers.${l.id}.opacity`, label: `Opacidade ${name(l.id)}`, min: 0, max: 1, step: 0.01 }}
         aria-label="Opacidade {name(l.id)}" oninput={(e) => (vs.layers = setLayer(vs.layers, l.id, { opacity: +e.currentTarget.value }))} />
       <button class="mv" disabled={i === 0} title="Subir (desenha antes)" aria-label="Subir {name(l.id)}"
-        onclick={() => (vs.layers = moveLayer(vs.layers, l.id, -1))}>▲</button>
-      <button class="mv" disabled={i === layers.length - 1} title="Descer (desenha depois)" aria-label="Descer {name(l.id)}"
-        onclick={() => (vs.layers = moveLayer(vs.layers, l.id, 1))}>▼</button>
+        onclick={() => (vs.layers = placeLayer(vs.layers, l.id, at(shown[i - 1].id)))}>▲</button>
+      <button class="mv" disabled={i === shown.length - 1} title="Descer (desenha depois)" aria-label="Descer {name(l.id)}"
+        onclick={() => (vs.layers = placeLayer(vs.layers, l.id, at(shown[i + 1].id)))}>▼</button>
       {#if l.type === 'fx' || l.type === 'video'}
         <button class="mv" title={l.type === 'video' ? 'Tirar a camada: o vídeo volta para o fundo, atrás da logo' : 'Tirar o efeito das camadas'} aria-label="Tirar {name(l.id)}"
           onclick={() => { vs.layers = removeExtraLayer(vs.layers, l.id); if (vs.layerSolo === l.id) vs.layerSolo = ''; }}>×</button>

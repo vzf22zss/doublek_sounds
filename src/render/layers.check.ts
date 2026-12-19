@@ -1,6 +1,7 @@
 // npm run check — contrato das camadas (DK-051).
 import assert from 'node:assert/strict';
-import { addFxLayer, addVideoLayer, applyLayerParam, defaultLayers, drawsLayer, LAYER_IDS, LAYER_ON, LAYER_PARAM, MAX_FX, moveLayer, needsCompose, placeLayer, removeExtraLayer, sanitizeLayers, setLayer, VIDEO_LAYER } from './layers.ts';
+import { VISUAL } from '../lib/settings.ts';
+import { addFxLayer, addVideoLayer, applyLayerParam, defaultLayers, drawsLayer, LAYER_IDS, layerInUse, LAYER_ON, LAYER_PARAM, MAX_FX, moveLayer, needsCompose, placeLayer, removeExtraLayer, sanitizeLayers, setLayer, VIDEO_LAYER } from './layers.ts';
 
 // D-21b: MIDI learn das camadas extras (vídeo e fx:<id>) pelo mesmo SET_PARAMETER
 {
@@ -153,4 +154,14 @@ assert.deepEqual(placeLayer(D, 'glitch', 0).map((x) => x.order), [0, 1, 2, 3, 4,
   assert.equal(op(applyLayerParam(D, 'layers.glitch.on', -1)!, 'glitch').enabled, false);
 }
 
+// em uso (lista enxuta, 2026-12-19): toda camada embutida tem a chave de intensidade no visual, começando em 0
+{
+  const D = defaultLayers(), V = VISUAL as unknown as Record<string, unknown>;
+  for (const l of D) assert.equal(typeof V[l.id === 'feedback' ? 'trail' : l.id], 'number', `chave de intensidade de ${l.id}`);
+  assert.deepEqual(D.filter((l) => layerInUse(l, V)).map((l) => l.id), []);
+  const on = { ...V, tilt: 0.26, stars: 1, trail: 0.4, glitch: 0 };
+  assert.deepEqual(D.filter((l) => layerInUse(l, on)).map((l) => l.id), ['feedback', 'stars', 'tilt']);
+  const extra = addFxLayer(addVideoLayer(D), 'meu-efeito');
+  assert.deepEqual(extra.filter((l) => layerInUse(l, V)).map((l) => l.id).sort(), ['fx:meu-efeito', VIDEO_LAYER].sort());
+}
 console.log('layers: ok');

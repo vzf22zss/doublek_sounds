@@ -86,6 +86,11 @@ export function setLayer(layers: unknown, id: string, patch: Partial<Pick<Layer,
   return sanitizeLayers(sanitizeLayers(layers).map((x) => (x.id === id ? { ...x, ...patch } : x)));
 }
 
+/** O efeito da camada está em uso (intensidade > 0)? A lista de camadas mostra só esses, para não poluir.
+ *  Rastro = `trail`; vídeo e efeitos da comunidade só existem como camada se o operador pôs, então sempre. */
+export const layerInUse = (l: Layer, v: Record<string, unknown>) =>
+  l.type === 'fx' || l.type === 'video' || Number(v[l.id === 'feedback' ? 'trail' : l.id]) > 0;
+
 /** A camada precisa de passe de composição? `normal` com opacidade 1 = não (custo de hoje). */
 export const needsCompose = (l: Layer) => l.blend !== 'normal' || l.opacity < 1;
 
