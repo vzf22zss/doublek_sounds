@@ -27,6 +27,18 @@ npm run build                # build do front
 cd src-tauri && cargo test --release
 ```
 
+Mexeu em efeito, shader ou no renderer? Rode também a **base visual**: as cenas padrão, os presets e cada módulo
+do Psy Engine renderizados no Edge headless (por software, relógio congelado) têm que sair iguais pixel a pixel à
+base gravada em `scripts/visual/baseline.json`. Precisa do `puppeteer-core` numa pasta à parte, como o smoke.
+
+```
+$env:DOUBLEK_MOCK = 'C:\caminho\da\pasta\com\puppeteer-core'
+node scripts/visual/golden.mjs                  # compara (código 1 se um caso da base mudou)
+node scripts/visual/golden.mjs --out=C:\temp\g  # e salva o PNG de cada caso, para olhar um efeito novo
+```
+
+Só regrave a base (`--write`) quando a mudança na imagem for intencional, e diga isso no commit.
+
 Para afinar a detecção com faixas reais:
 
 ```

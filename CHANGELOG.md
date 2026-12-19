@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Lasers** (Psy Engine): feixes finos na cor da logo saindo de trás dela, varrendo a cada compasso; ajustes **Feixes** e **Varredura**.
+- **Eco da logo** (Psy Engine): cópias da logo maiores e mais apagadas atrás dela, com a cor girando; ajustes **Cópias** e **Abertura**.
+- **Esconder a logo** (aba Logo, celular e OSC `option/hideLogo`): só o fundo, a foto ou o vídeo, com os efeitos. Vale por cena.
+- Os dois efeitos entram nas camadas (no fim da lista), nas cenas, no MIDI learn, no OSC e no celular; PÂNICO e o interruptor do Psy Engine os desligam. Cenas, presets e Show Packs antigos abrem iguais, com os dois desligados.
+
 ## [0.3.20] - 2026-12-18
 
 ### Adicionado

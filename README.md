@@ -57,7 +57,7 @@ sozinho, nunca com o telão aberto). Passo a passo: [Guia completo §2](docs/TUT
   aberração, tremor, vinheta, linhas de TV e granulado. Cada um pode reagir ao kick, ao sub, ao
   baixo, aos médios, aos hats, ao beat, ao compasso ou a um LFO, com uma **régua** (faixa de
   atuação), e pode entrar **só no drop**.
-- **Psy Engine:** caleidoscópio, túnel fractal, mandala, partículas, padrão orgânico e glitch,
+- **Psy Engine:** caleidoscópio, túnel fractal, mandala, partículas, padrão orgânico, glitch, lasers e eco da logo,
   cada um com seu knob, fonte de modulação e "só no drop". Se o telão engasgar, o app baixa a
   qualidade sozinho. 23 presets de fábrica no **Catálogo**.
 - **Camadas:** os módulos do Psy Engine, o rastro, o glitch, o vídeo do fundo e até 2 efeitos
