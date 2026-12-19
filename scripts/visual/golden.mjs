@@ -31,6 +31,7 @@ const SOLO = {
   'solo:fractal': { fractal: 0.9 }, 'solo:stars': { stars: 0.9 }, 'solo:rays': { rays: 0.9 }, // DK-151/152/158
   'solo:moire': { moire: 0.9 }, 'solo:invert': { invert: 0.9, invertHue: 30 }, 'solo:mosaic': { mosaic: 0.9 }, // DK-153/154/159
   'solo:scope': { scope: 0.9 }, 'solo:tilt': { tilt: 0.9 }, // DK-160/157
+  'combo:tilt+stars': { tilt: 0.5, tiltSway: 1, stars: 1 }, // cantos do quadro inclinado (relato do telão, 2026-12-19)
 };
 
 const freePort = () => new Promise((ok) => { const s = net.createServer().listen(0, () => { const p = s.address().port; s.close(() => ok(p)); }); });

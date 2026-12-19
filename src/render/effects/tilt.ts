@@ -1,11 +1,13 @@
 // Inclinação 3D (DK-157): o quadro inteiro vira uma tela inclinada em perspectiva, balançando no compasso e com o
 // kick. Decisão do mantenedor (2026-12-18): inclinar o quadro todo, sem mexer na cena. Raio da câmera → plano
-// girado → coordenada no quadro; fora do quadro, espelha a borda (como o caleidoscópio), nunca preto.
+// girado → coordenada no quadro. A imagem dá um zoom só o bastante para o quadro inclinado cobrir a tela toda
+// (`tiltCover`): sem ele, a borda espelhada aparecia nos cantos como ziguezague (relato do telão, 2026-12-19).
 // Custo: 1 passe; 1 leitura de textura por pixel.
 import type { DropTarget, ModTarget } from '../../lib/settings';
 import { gate, mod } from '../music';
 import type { Ctx } from './types';
 import { Pass } from './pass';
+import { tiltCover, tiltMatrix } from './tilt-cover';
 
 export const TILT = `#version 300 es
 precision highp float;
@@ -13,6 +15,7 @@ in vec2 uv; out vec4 o;
 uniform sampler2D uSrc;
 uniform vec2 uRes;
 uniform mat3 uR; // rotação do plano
+uniform float uZoom; // tiltCover: o quadro cobre a tela
 
 void main() {
   vec2 asp = vec2(uRes.x / uRes.y, 1.0);
@@ -24,7 +27,8 @@ void main() {
     vec3 hit = ro + rd * (-dot(ro, n) / den);
     k = (transpose(uR) * hit).xy / asp + 0.5;
   }
-  k = 1.0 - abs(1.0 - mod(k, 2.0));                  // fora do quadro: espelha
+  k = (k - 0.5) * uZoom + 0.5;
+  k = 1.0 - abs(1.0 - mod(k, 2.0));                  // rede de segurança (arredondamento): espelha, nunca preto
   o = vec4(texture(uSrc, k).rgb, 1.0);
 }`;
 
@@ -40,10 +44,9 @@ export class TiltEffect extends Pass {
     if (!(amt > 0.001) || !ctx.src) return null;
     const ax = amt * (0.25 + 0.4 * v.tiltAngle + 0.15 * v.tiltSway * m('tilt')); // deita para trás; o kick empurra
     const ay = amt * 0.35 * v.tiltSway * Math.sin(2 * Math.PI * U.bar);           // balança no compasso
-    const [cx, sx, cy, sy] = [Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay)];
-    const u = this.begin(ctx);
-    // R = Ry · Rx, em colunas (WebGL)
-    gl.uniformMatrix3fv(u('uR'), false, [cy, 0, -sy, sy * sx, cx, cy * sx, sy * cx, -sx, cy * cx]);
+    const r = tiltMatrix(ax, ay), u = this.begin(ctx);
+    gl.uniformMatrix3fv(u('uR'), false, r);
+    gl.uniform1f(u('uZoom'), tiltCover(r, ctx.W / ctx.H));
     return this.end(gl);
   }
 }
